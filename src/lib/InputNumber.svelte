@@ -39,7 +39,9 @@
   }
 
   let setNumber = (number: number) => {
-    const next = clamp(number)
+    // The config parser only accepts integers, so never write a fraction that
+    // would be silently dropped on the next reload.
+    const next = clamp(Math.round(number))
     value = next
     text = String(next)
   }
@@ -49,7 +51,9 @@
     if (text.trim() === '') return
 
     const parsed = Number(text)
-    if (Number.isFinite(parsed)) value = clamp(parsed)
+    // A fraction can stay in the field while typing, but must not reach the
+    // store; blur rounds it to a valid integer.
+    if (Number.isInteger(parsed)) value = clamp(parsed)
   }
 
   let onBlur = () => {
@@ -63,13 +67,21 @@
     setNumber(parsed)
   }
 
+  // A button would take focus on press, blurring the input and normalizing a
+  // pending fraction before `click` fires. Keeping focus here lets `stepBy`
+  // step from the committed value and leaves blur as the only normalization.
+  // Pointer events cover mouse, touch and pen; mousedown is the legacy fallback.
+  let keepFocus = (event: Event) => event.preventDefault()
+
   // The native spinners are hidden by `appearance: none`; these buttons replace
   // them for pointer users. Keyboard users keep the input's native arrow keys.
   let stepBy = (delta: number) => {
     const parsed = Number(text)
-    const current = text.trim() && Number.isFinite(parsed) ? parsed : (value ?? 0)
+    // The field can still hold a fraction while a click arrives; step from the
+    // committed integer instead of jumping past it.
+    const current = text.trim() && Number.isInteger(parsed) ? parsed : (value ?? 0)
     setNumber(current + delta)
-    // Restore the input's focus ring after the button takes focus on click.
+    // Keep focus on the input so its ring stays on the composed field.
     input?.focus()
   }
 </script>
@@ -95,6 +107,8 @@
       tabindex="-1"
       aria-label={strings.increase}
       {disabled}
+      onpointerdown={keepFocus}
+      onmousedown={keepFocus}
       onclick={() => stepBy(1)}
     ></button>
     <button
@@ -103,6 +117,8 @@
       tabindex="-1"
       aria-label={strings.decrease}
       {disabled}
+      onpointerdown={keepFocus}
+      onmousedown={keepFocus}
       onclick={() => stepBy(-1)}
     ></button>
   </div>
