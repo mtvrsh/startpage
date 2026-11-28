@@ -133,7 +133,8 @@
           Feeds.refetch({ reload: true })
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error('Config import failed', error)
         importError = strings.importFailed
       })
       .finally(() => {

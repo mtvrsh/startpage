@@ -55,14 +55,14 @@ describe('store hydration from localStorage', () => {
 
     const { channels } = await import('../src/share/channels')
     const { feeds } = await import('../src/share/feeds')
-    const { config } = await import('../src/share/config')
+    const { config, defaults } = await import('../src/share/config')
     const { status } = await import('../src/share/status')
     const { bookmarks } = await import('../src/share/bookmarks')
 
     expect(get(channels).size).toBe(0)
     expect(get(feeds).size).toBe(0)
     expect(get(bookmarks).size).toBe(0)
-    expect(get(config)).toBeTruthy()
+    expect(get(config)).toEqual(defaults)
     expect(get(status).feed.fetching).toEqual({ now: [], max: 0 })
 
     error.mockRestore()
