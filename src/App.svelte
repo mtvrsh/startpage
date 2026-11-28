@@ -62,10 +62,15 @@
   let previousFocus: HTMLElement | null = null
   let wasSettings = false
 
+  // Primitive deriveds: unrelated config edits must not re-run the effect
+  // below, which also samples token colors and forces a style recalculation.
+  let themePalette = $derived($userConfig.themePalette)
+  let themeMode = $derived($userConfig.themeMode)
+
   $effect(() => {
     // Read the theme here too: this effect samples the token colors below, so
     // it must re-run (after applying the new theme) when settings change one.
-    applyTheme($userConfig.themePalette, $userConfig.themeMode)
+    applyTheme(themePalette, themeMode)
 
     if (isSettings && !wasSettings) previousFocus = document.activeElement as HTMLElement | null
 

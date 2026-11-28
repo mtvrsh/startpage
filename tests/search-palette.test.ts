@@ -105,31 +105,25 @@ describe('SearchPalette feedback', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  test('ignores an older same-query failure after a retry succeeds', async () => {
-    let rejectFirst: (reason?: unknown) => void = () => {}
-    let calls = 0
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        calls += 1
-
-        if (calls === 1) {
-          return new Promise<never>((_resolve, reject) => (rejectFirst = reject))
-        }
-
-        return Promise.resolve({ ok: true, status: 200, json: async () => [] })
-      }),
+  test('joins an in-flight request when the same query is submitted again', async () => {
+    let resolveFirst: () => void = () => {}
+    const fetchMock = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = () => resolve({ ok: true, status: 200, json: async () => [] })
+        }),
     )
+    vi.stubGlobal('fetch', fetchMock)
 
     await openAndType('query')
+    await vi.advanceTimersByTimeAsync(300)
 
-    // The first request stays pending while Enter starts a second one.
-    await submit()
+    // Enter while the debounced request is pending must not spend a second one.
     await submit()
 
-    // The superseded failure must not replace the retry's result.
-    rejectFirst(new Error('first request failed'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    resolveFirst()
     await flush()
 
     expect(target.querySelector('.palette__error')).toBeNull()

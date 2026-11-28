@@ -28,6 +28,9 @@
   // Identifies the latest search, so a superseded request (e.g. Enter while the
   // debounced search is still in flight) cannot overwrite its outcome.
   let searchId = 0
+  // The request for the current query, shared by the debounced run and any
+  // submit that happens while it is still in flight.
+  let inFlight: { query: string; promise: Promise<SearchChannelsResult[]> } | null = null
 
   let focusKeybind = $derived(Config.getUsedKeybind($config.keybind.focusSearch))
   let closeKeybind = $derived($config.keybind.close)
@@ -78,8 +81,13 @@
 
     const requestId = ++searchId
 
-    $backend
-      .search(currentQuery)
+    // A submit during an identical pending request joins it instead of
+    // spending another worker request. Once it settles, Enter is a real retry.
+    const reuse = inFlight?.query === currentQuery
+    const promise = reuse ? inFlight!.promise : $backend.search(currentQuery)
+    if (!reuse) inFlight = { query: currentQuery, promise }
+
+    promise
       .then((channelResults) => {
         if (requestId !== searchId || query !== currentQuery) return
         suggestions = channelResults
@@ -89,6 +97,9 @@
         if (requestId !== searchId || query !== currentQuery) return
         clearSuggestions()
         showError(error)
+      })
+      .finally(() => {
+        if (inFlight?.promise === promise) inFlight = null
       })
   }
 

@@ -32,9 +32,6 @@
     value: initialBackend,
     label: backendLabel[initialBackend],
   })
-  $effect(() => {
-    $config.instanceType = backendUse.value
-  })
 
   const paletteLabel: Record<Palette, string> = {
     gruvbox: strings.themeGruvbox,
@@ -55,11 +52,6 @@
 
   const initialMode = isMode($config.themeMode) ? $config.themeMode : defaults.themeMode
   let modeUse = $state({ value: initialMode, label: modeLabel[initialMode] })
-
-  $effect(() => {
-    $config.themePalette = paletteUse.value
-    $config.themeMode = modeUse.value
-  })
 
   let importInput: HTMLInputElement
 
@@ -160,6 +152,7 @@
           label={strings.backendType}
           bind:use={backendUse}
           options={BACKEND_TYPES.map((t) => ({ value: t, label: backendLabel[t] }))}
+          onchange={() => ($config.instanceType = backendUse.value)}
         />
       </li>
 
@@ -309,6 +302,7 @@
           label={strings.themePalette}
           bind:use={paletteUse}
           options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
+          onchange={() => ($config.themePalette = paletteUse.value)}
         />
       </li>
 
@@ -318,6 +312,7 @@
           label={strings.themeMode}
           bind:use={modeUse}
           options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
+          onchange={() => ($config.themeMode = modeUse.value)}
         />
       </li>
     </ul>

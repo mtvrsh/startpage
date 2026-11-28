@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { id, label, use = $bindable(), options, disabled = false } = $props()
+  let { id, label, use = $bindable(), options, disabled = false, onchange = undefined } = $props()
 
   let setUse = (e: Event) => {
     const target = e.target as HTMLSelectElement
@@ -20,7 +20,15 @@
 <label for={id}>{label}</label>
 
 <div class="select" class:disabled>
-  <select value={use.value} onchange={setUse} {id} {disabled}>
+  <select
+    value={use.value}
+    onchange={(event) => {
+      setUse(event)
+      onchange?.()
+    }}
+    {id}
+    {disabled}
+  >
     {#each options as { value, label }}
       {@render option(value, label)}
     {/each}
