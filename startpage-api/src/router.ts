@@ -403,6 +403,38 @@ async function searchChannels(searchParams: URLSearchParams): Promise<Response> 
   return json([...channels.values()])
 }
 
+// Both listings can put the first page in `memo` instead of `videos`. The
+// channel tab also carries RichItem wrappers and identifies lockups by
+// `content_type`; uploads/playlist pages use `content_id`.
+function extractMemoLockups(
+  memo: Map<string, any[]> | undefined,
+  { includeRich = false, requireContentId = false } = {},
+): any[] {
+  const extracted: any[] = []
+  for (const [, items] of memo || []) {
+    for (const item of items) {
+      const i = item as any
+      let target: any = null
+      if (i.type === 'LockupView') {
+        if (requireContentId ? i.content_id : i.content_type) target = i
+      } else if (i.type === 'ShortsLockupView') {
+        target = i
+      } else if (includeRich && i.type === 'RichItem' && i.content) {
+        const content = i.content as any
+        if (
+          content.content_type ||
+          content.type === 'Video' ||
+          content.type === 'GridVideo' ||
+          content.type === 'ReelItem'
+        )
+          target = content
+      }
+      if (target) extracted.push(target)
+    }
+  }
+  return extracted
+}
+
 async function getChannel(channelId: string): Promise<Response> {
   if (isInvalidId(channelId)) return json({ error: 'invalid channel id' }, 400)
   const yt = await getYt()
@@ -415,26 +447,7 @@ async function getChannel(channelId: string): Promise<Response> {
   const videosTab = await channel.getVideos()
   let videos: any[] = videosTab.videos || []
 
-  if (videos.length === 0) {
-    const extracted: any[] = []
-    for (const [, items] of videosTab.memo) {
-      for (const item of items) {
-        const i = item as any
-        let target: any = null
-        if (i.type === 'LockupView' && i.content_type) {
-          target = i
-        } else if (i.type === 'ShortsLockupView') {
-          target = i
-        } else if (i.type === 'RichItem' && i.content) {
-          const c = i.content as any
-          if (c.content_type) target = c
-          else if (c.type === 'Video' || c.type === 'GridVideo' || c.type === 'ReelItem') target = c
-        }
-        if (target) extracted.push(target)
-      }
-    }
-    videos = extracted
-  }
+  if (videos.length === 0) videos = extractMemoLockups(videosTab.memo, { includeRich: true })
 
   const chMeta: any = channel.metadata || {}
   const chHeader: any = channel.header || {}
@@ -449,10 +462,7 @@ async function getChannel(channelId: string): Promise<Response> {
   // `ShortsLockupView` items has no duration/date for those entries. Reuse the
   // uploads-playlist continuation, which is derivable for `UC…` ids (`UU` +
   // the rest). Other ids have no uploads playlist to ask for.
-  if (chId.startsWith('UC') && videos.some((v: any) => v.type === 'ShortsLockupView')) {
-    const lockups = await fetchPlaylistLockups(yt, `UU${chId.slice(2)}`)
-    if (lockups.length > 0) videos = lockups
-  }
+  if (chId.startsWith('UC')) videos = await withShortsContinuation(yt, videos, `UU${chId.slice(2)}`)
 
   const result = videos
     .map((v: any) =>
@@ -534,6 +544,15 @@ async function fetchPlaylistLockups(yt: any, playlistId: string): Promise<any[]>
   }
 }
 
+// Shorts-only first pages render ShortsLockupView items, which lack duration
+// and publish date. The continuation returns the same videos as LockupViews;
+// when it has items it replaces the initial page, mixed pages included.
+async function withShortsContinuation(yt: any, videos: any[], playlistId: string): Promise<any[]> {
+  if (!videos.some((v) => v.type === 'ShortsLockupView')) return videos
+  const lockups = await fetchPlaylistLockups(yt, playlistId)
+  return lockups.length > 0 ? lockups : videos
+}
+
 async function getPlaylist(playlistId: string): Promise<Response> {
   if (isInvalidId(playlistId)) return json({ error: 'invalid playlist id' }, 400)
   const yt = await getYt()
@@ -541,31 +560,11 @@ async function getPlaylist(playlistId: string): Promise<Response> {
 
   let items: any[] = playlist.videos || []
 
-  if (items.length === 0) {
-    const extracted: any[] = []
-    for (const [, memos] of playlist.memo) {
-      for (const item of memos) {
-        const i = item as any
-        if ((i.type === 'LockupView' && i.content_id) || i.type === 'ShortsLockupView') {
-          extracted.push(i)
-        }
-      }
-    }
-    items = extracted
-  }
+  if (items.length === 0) items = extractMemoLockups(playlist.memo, { requireContentId: true })
 
-  // Shorts-only uploads playlists render their first page as
-  // ShortsLockupView items, which carry neither a duration nor a publish date.
-  // The continuation NewPipe uses for every playlist first page returns the
-  // same videos as LockupView items with both. Trigger it whenever the page
-  // contains at least one shorts lockup, mixed pages included: those still
-  // have gaps for every shorts entry. The continuation is the authoritative
-  // first page, so its items replace the initial list (pages that already
-  // render LockupViews only keep their single request).
-  if (items.some((v) => v.type === 'ShortsLockupView')) {
-    const lockups = await fetchPlaylistLockups(yt, playlistId)
-    if (lockups.length > 0) items = lockups
-  }
+  // Mixed pages still have gaps for their shorts entries, so any
+  // ShortsLockupView triggers the continuation and replaces this first page.
+  items = await withShortsContinuation(yt, items, playlistId)
 
   items = items.map((v: any) => mapListingVideo(v, 'id', v.author)).filter(Boolean)
 
