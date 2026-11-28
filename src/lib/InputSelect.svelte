@@ -47,8 +47,9 @@
 
     select {
       @include input-base;
-      // Room for the replacement chevron on the right.
-      padding-right: $gap-3;
+      // Room for the replacement chevron plus a small gap so long labels
+      // never touch it.
+      padding-right: $gap-4;
       cursor: pointer;
     }
 
