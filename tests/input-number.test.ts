@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import Host from './fixtures/InputNumberHost.svelte'
+import { mountFixture } from './helpers/component-fixture'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 function render() {
-  target = document.createElement('div')
-  document.body.append(target)
-  component = mount(Host, { target })
+  const fixture = mountFixture(Host)
+  target = fixture.target
+  cleanup = fixture.cleanup
 }
 
 function input() {
@@ -28,10 +29,7 @@ function blur() {
   input().dispatchEvent(new Event('blur', { bubbles: true }))
 }
 
-afterEach(() => {
-  unmount(component)
-  target.remove()
-})
+afterEach(() => cleanup())
 
 describe('InputNumber', () => {
   test('writes integer input immediately', async () => {

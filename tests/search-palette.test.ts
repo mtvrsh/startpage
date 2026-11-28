@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import SearchPalette from '../src/lib/SearchPalette.svelte'
 import { app } from '../src/lib/state/app.svelte'
 import { Channels } from '../src/share/channels'
 import { config, defaults } from '../src/share/config'
 import strings from '../src/share/strings'
+import { mountFixture } from './helpers/component-fixture'
 
 const CHANNEL_URL = 'https://www.youtube.com/@AsmonTV/'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 beforeEach(() => {
   // The palette debounces typing; fake timers keep the pending timer from
@@ -17,14 +18,13 @@ beforeEach(() => {
   vi.useFakeTimers()
   config.set({ ...structuredClone(defaults), instanceType: 'startpage' })
   app.searchOpen = false
-  target = document.createElement('div')
-  document.body.append(target)
-  component = mount(SearchPalette, { target })
+  const fixture = mountFixture(SearchPalette)
+  target = fixture.target
+  cleanup = fixture.cleanup
 })
 
 afterEach(() => {
-  unmount(component)
-  target.remove()
+  cleanup()
   app.searchOpen = false
   Channels.restore([])
   config.set(structuredClone(defaults))

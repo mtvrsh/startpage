@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { parseSubscriberCount } from '../startpage-api/src/router'
 import { playlistContinuationToken } from '../startpage-api/src/playlist-continuation'
-import type { WorkerEnv } from '../startpage-api/src/access'
+import { env, request, resetWorkerMocks, withInnertube } from './helpers/worker-fixtures'
 
 // The YouTube.js client is never exercised here; route tests swap in their own
 // `create()` factory per case. The mock must use the resolved file path: the
@@ -13,39 +13,13 @@ vi.mock('../startpage-api/node_modules/youtubei.js/dist/src/platform/cf-worker.j
   },
 }))
 
-const CF_WORKER = '../startpage-api/node_modules/youtubei.js/dist/src/platform/cf-worker.js'
-
-const ALLOWED_ORIGINS = 'https://app.example'
-const okLimit = { limit: async () => ({ success: true }) }
-
-function env(): WorkerEnv {
-  return { ALLOWED_ORIGINS, FEED_LIMIT: okLimit } as WorkerEnv
-}
-
-function request(path: string) {
-  return new Request(`https://worker.test${path}`, {
-    headers: { Origin: 'https://app.example' },
-  })
-}
-
 // The continuation fallback logs whenever it degrades; tests that exercise a
 // shorts page with an intentionally empty continuation should stay quiet.
 function muteErrors() {
   return vi.spyOn(console, 'error').mockImplementation(() => {})
 }
 
-// Each route test needs a working client, so reset the module registry (the
-// router caches a `getYt()` singleton) and re-mock before importing it.
-async function withInnertube(client: Record<string, unknown>) {
-  vi.resetModules()
-  vi.doMock(CF_WORKER, () => ({ Innertube: { create: async () => client } }))
-  return (await import('../startpage-api/src/router')).handleRequest
-}
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.resetModules()
-})
+afterEach(resetWorkerMocks)
 
 describe('parseSubscriberCount', () => {
   test.each([

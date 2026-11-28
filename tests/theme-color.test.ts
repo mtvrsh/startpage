@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import { compile } from 'sass-embedded'
 import App from '../src/App.svelte'
 import { app } from '../src/lib/state/app.svelte'
+import { mountFixture } from './helpers/component-fixture'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 const themeMeta = () => document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!
 
@@ -28,18 +29,16 @@ describe('theme-color meta', () => {
   beforeEach(async () => {
     history.replaceState(null, '', '/startpage/')
 
-    target = document.createElement('div')
-    document.body.append(target)
     addThemeMeta()
-
-    component = mount(App, { target })
+    const fixture = mountFixture(App)
+    target = fixture.target
+    cleanup = fixture.cleanup
     await tick()
   })
 
   afterEach(() => {
-    unmount(component)
+    cleanup()
     app.searchOpen = false
-    target.remove()
     document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
     document.documentElement.style.removeProperty('--color-bg')
     document.documentElement.style.removeProperty('--theme-color-overlay')

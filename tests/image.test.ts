@@ -1,20 +1,18 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import Image from '../src/lib/Image.svelte'
+import { mountFixture } from './helpers/component-fixture'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 function render(src: string) {
-  target = document.createElement('div')
-  document.body.append(target)
-  component = mount(Image, { target, props: { src, alt: 'thumbnail' } })
+  const fixture = mountFixture(Image, { src, alt: 'thumbnail' })
+  target = fixture.target
+  cleanup = fixture.cleanup
 }
 
-afterEach(() => {
-  unmount(component)
-  target.remove()
-})
+afterEach(() => cleanup())
 
 describe('Image', () => {
   test('shows the fallback instead of a spinner for an empty src', async () => {

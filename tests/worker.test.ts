@@ -1,37 +1,16 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { handleRequest as worker } from '../startpage-api/src/router'
 import { corsHeaders, isAllowedOrigin } from '../startpage-api/src/access'
-import type { WorkerEnv } from '../startpage-api/src/access'
+import { env, okLimit, request } from './helpers/worker-fixtures'
 
-// The YouTube.js client is never exercised here; rejecting create() gives the
-// generic-500 path a deterministic trigger. The mock must use the resolved
-// file path: the bare specifier resolves from startpage-api/node_modules,
-// which vitest cannot mock by name from tests/.
+// Rejecting create() gives the generic-500 path a deterministic trigger. The
+// mock uses the resolved file path: the bare specifier resolves from
+// startpage-api/node_modules, which vitest cannot mock by name from tests/.
 vi.mock('../startpage-api/node_modules/youtubei.js/dist/src/platform/cf-worker.js', () => ({
   Innertube: {
     create: () => Promise.reject(new TypeError('secret innertube detail')),
   },
 }))
-
-const ALLOWED_ORIGINS = 'https://app.example http://localhost:5173'
-
-function env(
-  limit: { limit: (options: { key: string }) => Promise<{ success: boolean }> } | undefined,
-) {
-  return { ALLOWED_ORIGINS, FEED_LIMIT: limit } as WorkerEnv
-}
-
-function request(
-  url: string,
-  init?: { origin?: string | null; referer?: string; method?: string },
-) {
-  const headers: Record<string, string> = {}
-  if (init?.origin !== null) headers.Origin = init?.origin ?? 'https://app.example'
-  if (init?.referer) headers.Referer = init.referer
-  return new Request(`https://worker.test${url}`, { headers, method: init?.method ?? 'GET' })
-}
-
-const okLimit = { limit: async () => ({ success: true }) }
 
 afterEach(() => {
   vi.restoreAllMocks()

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { StartpageBackend } from '../src/lib/api/startpage-backend'
 import { config, defaults } from '../src/share/config'
+import { stubFetch } from './helpers/fetch-stub'
 
 const CHANNEL_ID = 'UC1234567890abcdefghijkl'
 
@@ -13,15 +14,6 @@ const VIDEO = {
   uploaded: 1,
   duration: { seconds: '90' },
   is_live: false,
-}
-
-function stubFetch(body: unknown) {
-  const mock = vi.fn(async (_input: string, _init?: RequestInit) => ({
-    ok: true,
-    json: async () => body,
-  }))
-  vi.stubGlobal('fetch', mock)
-  return mock
 }
 
 afterEach(() => {

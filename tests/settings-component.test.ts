@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { get } from 'svelte/store'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import SettingsGeneral from '../src/lib/SettingsGeneral.svelte'
 import { config, defaults } from '../src/share/config'
 import Bookmarks, { bookmarks } from '../src/share/bookmarks'
 import { Channels, channels } from '../src/share/channels'
 import { Feeds, feeds } from '../src/share/feeds'
 import { buildConfigFile } from '../src/share/config-file'
+import { mountFixture } from './helpers/component-fixture'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 function resetStores() {
   config.set(structuredClone(defaults))
@@ -20,14 +21,13 @@ function resetStores() {
 
 beforeEach(() => {
   resetStores()
-  target = document.createElement('div')
-  document.body.append(target)
-  component = mount(SettingsGeneral, { target })
+  const fixture = mountFixture(SettingsGeneral)
+  target = fixture.target
+  cleanup = fixture.cleanup
 })
 
 afterEach(() => {
-  unmount(component)
-  target.remove()
+  cleanup()
   resetStores()
 })
 

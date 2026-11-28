@@ -1,30 +1,11 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
+import { env, request, resetWorkerMocks, withInnertube } from './helpers/worker-fixtures'
 
 // youtubei.js parses classic renderers (PlaylistVideo, Video, …) into objects
 // whose id/duration/published metadata differ from the newer lockup views.
 // Both shapes must survive the worker's mapping instead of becoming empty feeds.
-const CF_WORKER = '../startpage-api/node_modules/youtubei.js/dist/src/platform/cf-worker.js'
-const ALLOWED_ORIGINS = 'https://app.example'
-const okLimit = { limit: async () => ({ success: true }) }
 
-function request(path: string) {
-  return new Request(`https://worker.test${path}`, { headers: { Origin: ALLOWED_ORIGINS } })
-}
-
-function env() {
-  return { ALLOWED_ORIGINS, FEED_LIMIT: okLimit } as any
-}
-
-async function withInnertube(client: Record<string, unknown>) {
-  vi.resetModules()
-  vi.doMock(CF_WORKER, () => ({ Innertube: { create: async () => client } }))
-  return (await import('../startpage-api/src/router')).handleRequest
-}
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.resetModules()
-})
+afterEach(resetWorkerMocks)
 
 const THUMB = { url: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg' }
 

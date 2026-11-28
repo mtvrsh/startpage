@@ -1,16 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { PipedBackend } from '../src/lib/api/piped-backend'
+import { stubFetch } from './helpers/fetch-stub'
 
 const CHANNEL_ID = 'UC1234567890abcdefghijkl'
-
-function stubFetch(body: unknown) {
-  const mock = vi.fn(async (_input: string, _init?: RequestInit) => ({
-    ok: true,
-    json: async () => body,
-  }))
-  vi.stubGlobal('fetch', mock)
-  return mock
-}
 
 afterEach(() => {
   vi.unstubAllGlobals()

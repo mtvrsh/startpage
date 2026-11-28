@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { get } from 'svelte/store'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import BookmarksColumn from '../src/lib/Bookmarks.svelte'
 import Bookmarks, { bookmarks, type Bookmark } from '../src/share/bookmarks'
 import { config, defaults } from '../src/share/config'
+import { mountFixture } from './helpers/component-fixture'
 
 const first: Bookmark = {
   url: 'https://example.com/first',
@@ -12,18 +13,17 @@ const first: Bookmark = {
 }
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 beforeEach(() => {
   Bookmarks.restore([[first.url, first]])
-  target = document.createElement('div')
-  document.body.append(target)
-  component = mount(BookmarksColumn, { target })
+  const fixture = mountFixture(BookmarksColumn)
+  target = fixture.target
+  cleanup = fixture.cleanup
 })
 
 afterEach(() => {
-  unmount(component)
-  target.remove()
+  cleanup()
   Bookmarks.restore([])
 })
 

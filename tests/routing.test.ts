@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { mount, tick, unmount } from 'svelte'
+import { tick } from 'svelte'
 import App from '../src/App.svelte'
+import { mountFixture } from './helpers/component-fixture'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 let settingsButton = () => target.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!
 
@@ -18,17 +19,13 @@ let historyGo = async (direction: 'back' | 'forward', path: string) => {
 beforeEach(async () => {
   history.replaceState(null, '', '/startpage/')
 
-  target = document.createElement('div')
-  document.body.append(target)
-
-  component = mount(App, { target })
+  const fixture = mountFixture(App)
+  target = fixture.target
+  cleanup = fixture.cleanup
   await tick()
 })
 
-afterEach(() => {
-  unmount(component)
-  target.remove()
-})
+afterEach(() => cleanup())
 
 // One `App` per file: `navaid` registers global history listeners on `listen()`
 // and never removes them, so a second mount would double-handle navigation.

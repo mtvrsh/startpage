@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { mount, unmount } from 'svelte'
 import ChannelsColumn from '../src/lib/Channels.svelte'
 import { Channels } from '../src/share/channels'
 import { config, defaults } from '../src/share/config'
+import { mountFixture } from './helpers/component-fixture'
 
 const VIDEO_URL = 'https://youtube.com/watch?v=vid12345678'
 
 let target: HTMLDivElement
-let component: ReturnType<typeof mount>
+let cleanup: () => void
 
 beforeEach(() => {
   // The column refetches on mount; keep that offline and out of the way.
@@ -17,13 +17,16 @@ beforeEach(() => {
       throw new Error('offline')
     }),
   )
-  target = document.createElement('div')
-  document.body.append(target)
 })
 
+function mountColumn() {
+  const fixture = mountFixture(ChannelsColumn)
+  target = fixture.target
+  cleanup = fixture.cleanup
+}
+
 afterEach(() => {
-  unmount(component)
-  target.remove()
+  cleanup()
   Channels.restore([])
   config.set(structuredClone(defaults))
   vi.unstubAllGlobals()
@@ -57,7 +60,7 @@ function titleHref(settings: { videos: boolean; titles: boolean }) {
     ],
   ])
 
-  component = mount(ChannelsColumn, { target })
+  mountColumn()
 
   return target.querySelector<HTMLAnchorElement>('.feed__item-name-url')
 }
@@ -100,7 +103,7 @@ describe('video link protocol', () => {
       ],
     ])
 
-    component = mount(ChannelsColumn, { target })
+    mountColumn()
 
     expect(
       target.querySelector<HTMLAnchorElement>('.feed__item-name-url')?.getAttribute('href'),
