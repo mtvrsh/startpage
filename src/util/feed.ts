@@ -1,5 +1,6 @@
 import { get } from 'svelte/store'
 import { config } from '../share/config'
+import { hostnameOrUrl, parseHttpUrl } from './url'
 
 export interface ParsedEntry {
   url: string
@@ -32,14 +33,10 @@ function text(element: Element | undefined): string {
 }
 
 function resolveUrl(href: string, baseUrl: string): string {
+  // An empty href has no target; resolving it against the base would point at
+  // the feed XML itself.
   if (!href) return ''
-
-  try {
-    const url = new URL(href, baseUrl)
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''
-  } catch {
-    return ''
-  }
+  return parseHttpUrl(href, baseUrl)?.href ?? ''
 }
 
 function parseDate(value: string): number {
@@ -60,14 +57,6 @@ function summaryText(element: Element | undefined): string {
     : decoded
 
   return plain.replace(/\s+/g, ' ').trim().slice(0, SUMMARY_LIMIT)
-}
-
-function fallbackTitle(baseUrl: string): string {
-  try {
-    return new URL(baseUrl).hostname
-  } catch {
-    return baseUrl
-  }
 }
 
 function atomLink(entry: Element, baseUrl: string): string {
@@ -92,7 +81,7 @@ function rssLink(item: Element, baseUrl: string): string {
 }
 
 function parseAtom(root: Element, baseUrl: string): ParsedFeed {
-  const title = text(firstChildNamed(root, 'title')) || fallbackTitle(baseUrl)
+  const title = text(firstChildNamed(root, 'title')) || hostnameOrUrl(baseUrl)
 
   const entryElements = childrenNamed(root, 'entry').length
     ? childrenNamed(root, 'entry')
@@ -118,7 +107,7 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
 
 function parseRss(root: Element, baseUrl: string): ParsedFeed {
   const channel = firstChildNamed(root, 'channel') ?? root
-  const title = text(firstChildNamed(channel, 'title')) || fallbackTitle(baseUrl)
+  const title = text(firstChildNamed(channel, 'title')) || hostnameOrUrl(baseUrl)
 
   // RSS 1.0/RDF keeps <item> next to <channel>, RSS 2.0 nests it inside.
   const itemParent = root.localName === 'RDF' ? root : channel

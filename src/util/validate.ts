@@ -1,6 +1,8 @@
 // Shared shape checks for untrusted data (localStorage and imported backups).
 // Every helper is total: it never throws, it degrades to the provided fallback.
 
+import { parseHttpUrl } from './url'
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -11,12 +13,7 @@ export function countOr(value: unknown, fallback: number): number {
 }
 
 export function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
+  return parseHttpUrl(value) !== undefined
 }
 
 /**

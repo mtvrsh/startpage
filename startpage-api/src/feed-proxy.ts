@@ -3,23 +3,16 @@ const FEED_MAX_BYTES = 2 * 1024 * 1024
 const FEED_MAX_URL_LENGTH = 2048
 const FEED_MAX_REDIRECTS = 4
 
-const FEED_ACCEPT = [
+const FEED_CONTENT_TYPES = [
   'application/atom+xml',
   'application/rss+xml',
   'application/rdf+xml',
   'application/xml',
   'text/xml',
   'application/xhtml+xml',
-].join(', ')
-
-const FEED_CONTENT_TYPES = new Set([
-  'application/atom+xml',
-  'application/rss+xml',
-  'application/rdf+xml',
-  'application/xml',
-  'text/xml',
-  'application/xhtml+xml',
-])
+]
+// One list for both what we ask for and what we accept back.
+const FEED_ACCEPT = FEED_CONTENT_TYPES.join(', ')
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const PRIVATE_HOST_SUFFIXES = [
@@ -200,7 +193,7 @@ export function isFeedContentType(value: string | null): boolean {
   if (!value) return false
 
   const mime = value.split(';', 1)[0].trim().toLowerCase()
-  return FEED_CONTENT_TYPES.has(mime)
+  return FEED_CONTENT_TYPES.includes(mime)
 }
 
 export async function readLimited(response: Response, limit: number): Promise<Uint8Array> {

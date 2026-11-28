@@ -1,6 +1,7 @@
 import { get, writable } from 'svelte/store'
 import { LocalStorage } from '../util/storage'
 import { readPairs } from '../util/validate'
+import { hostnameOrUrl, parseHttpUrl } from '../util/url'
 import { config } from './config'
 import { fetchFeed } from '../util/feed'
 
@@ -36,7 +37,7 @@ export class Feeds extends LocalStorage {
   }
 
   static add(url: string, name = ''): Promise<void> {
-    const normalized = this.#normalizeUrl(url)
+    const normalized = parseHttpUrl(url)?.href
     if (!normalized) return Promise.reject(new Error('Invalid feed URL'))
 
     feeds.update((feedMap) =>
@@ -74,7 +75,7 @@ export class Feeds extends LocalStorage {
     const nextName = name.trim()
     this.update(url, { name: nextName })
 
-    const feedName = nextName || this.#hostname(url)
+    const feedName = nextName || hostnameOrUrl(url)
     entries.update((list) =>
       list.map((entry) => (entry.feedUrl === url ? { ...entry, feedName } : entry)),
     )
@@ -118,7 +119,7 @@ export class Feeds extends LocalStorage {
         if (!get(feeds).has(url)) return
 
         const feed = get(feeds).get(url)
-        const name = feed?.name || parsed.title || this.#hostname(url)
+        const name = feed?.name || parsed.title || hostnameOrUrl(url)
 
         if (feed && !feed.name) this.update(url, { name })
 
@@ -146,23 +147,6 @@ export class Feeds extends LocalStorage {
 
   static #setState(url: string, state: FeedState) {
     feedStates.update((states) => new Map(states).set(url, state))
-  }
-
-  static #normalizeUrl(value: string): string {
-    try {
-      const url = new URL(value.trim())
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''
-    } catch {
-      return ''
-    }
-  }
-
-  static #hostname(url: string): string {
-    try {
-      return new URL(url).hostname
-    } catch {
-      return url
-    }
   }
 
   static serialize() {
@@ -197,7 +181,7 @@ export class Feeds extends LocalStorage {
       // came from; strictly malformed values are reported above.
       const candidateUrl =
         typeof candidate.url === 'string' && candidate.url.trim() ? candidate.url : key
-      const url = this.#normalizeUrl(candidateUrl)
+      const url = parseHttpUrl(candidateUrl)?.href ?? ''
       if (!url) {
         issues?.push(`${path}: missing or invalid http(s) url`)
         return undefined

@@ -114,6 +114,17 @@ describe('parseFeed', () => {
     )
 
     expect(feed.title).toBe('example.com')
+    expect(feed.entries).toHaveLength(1)
+    expect(feed.entries[0].url).toBe('')
+  })
+
+  test('skips entries with neither a title nor a link', () => {
+    const feed = parseFeed(
+      `<feed xmlns="http://www.w3.org/2005/Atom"><title>No links</title><entry/></feed>`,
+      'https://example.com/atom.xml',
+    )
+
+    expect(feed.entries).toHaveLength(0)
   })
 
   test('throws on malformed XML', () => {
