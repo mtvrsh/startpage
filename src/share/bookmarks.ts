@@ -2,7 +2,7 @@ import { writable, get } from 'svelte/store'
 import { hasSafeScheme } from '../util/scheme'
 import { readPairs } from '../util/validate'
 
-export type URL = string
+type URL = string
 
 export interface Bookmark {
   url: URL

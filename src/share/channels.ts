@@ -1,5 +1,6 @@
 import { writable, get } from 'svelte/store'
 import { LocalStorage } from '../util/storage'
+import { errorMessage } from '../util/errors'
 import { hasSafeScheme } from '../util/scheme'
 import { readPairs } from '../util/validate'
 import { config } from './config'
@@ -45,8 +46,8 @@ export class Channels extends LocalStorage {
     channels.subscribe((channelMap) => super.set([...channelMap]))
   }
 
-  static async add(url: string, partial = false, reload = false): Promise<void> {
-    return this.#fetch(this.#parseRef(url.trim()), partial, reload)
+  static async add(url: string): Promise<void> {
+    return this.#fetch(this.#parseRef(url.trim()))
   }
 
   static #fetch(ref: ChannelRef, partial = false, reload = false): Promise<void> {
@@ -64,8 +65,7 @@ export class Channels extends LocalStorage {
         if (get(channels).has(ref.id)) this.#setState(ref.id, '')
       })
       .catch((error) => {
-        if (get(channels).has(ref.id))
-          this.#setState(ref.id, error instanceof Error ? error.message : String(error))
+        if (get(channels).has(ref.id)) this.#setState(ref.id, errorMessage(error))
 
         // Rethrow so add()'s form rejection and refetch()'s swallow keep their
         // current behavior; only the recording is added.
@@ -90,7 +90,7 @@ export class Channels extends LocalStorage {
     })
   }
 
-  static update(id: string, channelProps: any) {
+  static update(id: string, channelProps: Partial<Channel>) {
     channels.update((channelMap) => {
       const channel = channelMap.get(id)
       if (!channel) return channelMap

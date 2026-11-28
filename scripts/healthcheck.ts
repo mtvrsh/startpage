@@ -6,33 +6,27 @@ import { parseArgs } from 'node:util'
 const TIMEOUT = 5_000
 const PLAYLIST_ID = 'UUWTA5Yd0rAkQt5-9etIFoBA'
 
-async function fetchText(url: string): Promise<string> {
+async function fetchWithTimeout<T>(
+  url: string,
+  parse: (response: Response) => Promise<T>,
+): Promise<T | null> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT)
   try {
-    const resp = await fetch(url, { signal: ctrl.signal })
-    if (!resp.ok) return ''
-    return await resp.text()
-  } catch {
-    return ''
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-async function fetchJson<T>(url: string): Promise<T | null> {
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT)
-  try {
-    const resp = await fetch(url, { signal: ctrl.signal })
-    if (!resp.ok) return null
-    return await resp.json()
+    const response = await fetch(url, { signal: ctrl.signal })
+    if (!response.ok) return null
+    return await parse(response)
   } catch {
     return null
   } finally {
     clearTimeout(timer)
   }
 }
+
+const fetchText = (url: string) =>
+  fetchWithTimeout(url, (response) => response.text()).then((text) => text ?? '')
+
+const fetchJson = <T>(url: string) => fetchWithTimeout<T>(url, (response) => response.json())
 
 async function checkPiped() {
   const text = await readFile(new URL('./instances.json', import.meta.url), 'utf8')

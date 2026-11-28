@@ -1,10 +1,12 @@
 <script lang="ts">
   import { flushSync } from 'svelte'
   import strings from '../share/strings'
+  import { config } from '../share/config'
   import Bookmarks, { bookmarks, type Bookmark } from '../share/bookmarks'
   import Column from './Column.svelte'
   import Empty from './Empty.svelte'
   import { editGesture } from './gestures'
+  import { isKeybindKey } from '../util/keyboard'
   import { absoluteBookmarkUrl, hasSafeScheme, safeHref } from '../util/scheme'
 
   let adding = $state(false)
@@ -104,7 +106,7 @@
   }
 
   let handleEditKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
+    if (!isKeybindKey(event, $config.keybind.close)) return
 
     event.preventDefault()
     cancelEdit()

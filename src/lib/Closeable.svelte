@@ -1,22 +1,17 @@
 <script lang="ts">
   import { config } from '../share/config'
-  import { isTypedCharacter } from '../util/keyboard'
+  import { isKeybindKey } from '../util/keyboard'
 
-  let { children, open = $bindable(), onClose = undefined } = $props()
+  let { children, open = $bindable() } = $props()
 
   let container: HTMLElement
 
-  let close = () => {
-    open = false
-    onClose?.()
-  }
+  let close = () => (open = false)
 
   let closeIfPressedCloseKey = (e: KeyboardEvent) => {
     // A character being typed into a field (e.g. inline rename) must not
     // close the dropdown; named keys like Escape still work.
-    if (isTypedCharacter(e)) return
-
-    if (e.key == $config.keybind.close) close()
+    if (isKeybindKey(e, $config.keybind.close)) close()
   }
 
   let closeIfClickedElementNotInContainer = (e: MouseEvent) =>

@@ -1,5 +1,6 @@
 import { get, writable } from 'svelte/store'
 import { LocalStorage } from '../util/storage'
+import { errorMessage } from '../util/errors'
 import { readPairs } from '../util/validate'
 import { hostnameOrUrl, parseHttpUrl } from '../util/url'
 import { config } from './config'
@@ -139,7 +140,7 @@ export class Feeds extends LocalStorage {
 
         this.#setState(url, {
           loading: false,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
           fetchedAt: 0,
         })
       })

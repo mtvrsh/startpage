@@ -178,7 +178,7 @@
             id="settings-instance"
             label={strings.instance}
             bind:use={$config.instance}
-            bind:options={$config.instances}
+            options={$config.instances}
           />
         </li>
       {/if}

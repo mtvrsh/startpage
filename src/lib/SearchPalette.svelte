@@ -7,8 +7,9 @@
   import { app } from './state/app.svelte'
   import { backend } from '../lib/api/backend'
   import { FocusNavigator } from '../util/focus.svelte'
-  import { isTypedCharacter } from '../util/keyboard'
-  import { preventDefault } from '../util/wrappers'
+  import { isKeybindKey, isTypedCharacter } from '../util/keyboard'
+  import { parseYouTubeUrl } from '../util/url'
+  import { errorMessage as errorText } from '../util/errors'
   import Image from './Image.svelte'
   import IconSearch from './icons/Search.svelte'
   import type { SearchChannelsResult } from '../lib/api/backend'
@@ -31,7 +32,8 @@
   let focusKeybind = $derived(Config.getUsedKeybind($config.keybind.focusSearch))
   let closeKeybind = $derived($config.keybind.close)
 
-  let isUrl = $derived(query.includes('youtube.com') || query.includes('youtu.be'))
+  let youTubeUrl = $derived(parseYouTubeUrl(query))
+  let isUrl = $derived(!!youTubeUrl)
 
   let suggestionsSortedBySubscribers = $derived(
     [...suggestions].sort((channelA, channelB) => channelB.subscribers - channelA.subscribers),
@@ -53,10 +55,7 @@
   let clearSuggestions = () => (suggestions = [])
 
   let showError = (error: unknown) => {
-    const message =
-      typeof error === 'string' ? error : error instanceof Error ? error.message : String(error)
-
-    errorMessage = message || strings.requestFailed
+    errorMessage = errorText(error) || strings.requestFailed
   }
 
   let search = () => {
@@ -131,17 +130,13 @@
   }
 
   let handleGlobalKeybinds = (event: KeyboardEvent) => {
-    // A character being typed into a field must not trigger the keybinds
-    // (buttons/checkboxes/radios are fine); named keys keep working.
-    if (isTypedCharacter(event)) return
-
-    if (app.searchOpen && event.key === closeKeybind) {
+    if (app.searchOpen && isKeybindKey(event, closeKeybind)) {
       event.preventDefault()
       close()
       return
     }
 
-    if (event.key !== focusKeybind) return
+    if (!isKeybindKey(event, focusKeybind)) return
 
     event.preventDefault()
 
@@ -156,7 +151,7 @@
 
     event.stopPropagation()
 
-    if (event.key === closeKeybind) {
+    if (isKeybindKey(event, closeKeybind)) {
       event.preventDefault()
       close()
       return
@@ -240,8 +235,11 @@
           <li>
             <a
               class="palette__link"
-              href={query}
-              onclick={preventDefault(() => addChannel(query))}
+              href={youTubeUrl?.href}
+              onclick={(event) => {
+                event.preventDefault()
+                addChannel(query)
+              }}
               bind:this={focus.items[1]}
               tabindex="-1"
             >
@@ -256,7 +254,10 @@
               <a
                 class="palette__link"
                 href={url}
-                onclick={preventDefault(() => addChannel(url))}
+                onclick={(event) => {
+                  event.preventDefault()
+                  addChannel(url)
+                }}
                 bind:this={focus.items[index + 1]}
                 tabindex="-1"
               >

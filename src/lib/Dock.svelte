@@ -2,7 +2,7 @@
   import strings from '../share/strings'
   import { Config, config } from '../share/config'
   import { app } from './state/app.svelte'
-  import { isTypedCharacter } from '../util/keyboard'
+  import { isKeybindKey } from '../util/keyboard'
   import IconSearch from './icons/Search.svelte'
   import IconSettings from './icons/Settings.svelte'
 
@@ -12,11 +12,7 @@
   let openSettings = () => (app.route.path = strings.paths.settings)
 
   let handleKeydown = (event: KeyboardEvent) => {
-    if (event.key !== settingsKeybind) return
-
-    // A character being typed into a field must not trigger the keybind;
-    // named keys like Escape still work from anywhere.
-    if (isTypedCharacter(event)) return
+    if (!isKeybindKey(event, settingsKeybind)) return
 
     event.preventDefault()
     openSettings()

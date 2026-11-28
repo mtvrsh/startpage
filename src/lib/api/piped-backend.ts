@@ -16,13 +16,15 @@ export class PipedBackend implements Backend {
     if (!response.ok) throw new Error(`Search failed (HTTP ${response.status})`)
 
     const data = (await readSearchResponse(response)) as { items?: unknown } | null
-    const items = asSearchArray(data?.items)
+    const items = asSearchArray(data?.items, 'url')
     // Piped returns channel urls as site-relative paths (`/channel/UC…`).
     // Left as-is they resolve against the startpage origin in the palette, so
     // adding one fails to parse as a YouTube channel. Make them absolute.
-    return items.map((item: SearchChannelsResult) => ({
-      ...item,
+    return items.map((item) => ({
       url: this.absoluteUrl(item.url),
+      name: item.name ?? '',
+      thumbnail: item.thumbnail ?? '',
+      subscribers: item.subscribers ?? 0,
     }))
   }
 

@@ -162,7 +162,7 @@ export function parseFeed(xml: string, baseUrl: string): ParsedFeed {
   throw new Error('Unsupported feed format')
 }
 
-export async function fetchFeedXml(
+async function fetchFeedXml(
   url: string,
   { reload = false, timeoutInMs = 5000 } = {},
 ): Promise<string> {

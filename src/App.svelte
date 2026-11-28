@@ -9,7 +9,7 @@
   import { Feeds } from './share/feeds'
   import { Config, config as userConfig } from './share/config'
   import { Status } from './share/status'
-  import { isTypedCharacter } from './util/keyboard'
+  import { isKeybindKey } from './util/keyboard'
   import { applyTheme } from './lib/theme'
   import { registerServiceWorker } from './lib/service-worker'
   import Dock from './lib/Dock.svelte'
@@ -51,10 +51,8 @@
     main.name ? main.name.replace(/%(\w)+%/g, (arg) => main.args[arg.slice(1, -1)]) : config.name,
   )
 
-  let settingsPaths = [strings.paths.settings]
-
   let isHome = $derived(main.path === strings.paths.home)
-  let isSettings = $derived(settingsPaths.includes(main.path))
+  let isSettings = $derived(main.path === strings.paths.settings)
   // The page behind a modal must not be tabbable; `inert` does that without a
   // hand-rolled focus trap on each overlay.
   let modalOpen = $derived(isSettings || app.searchOpen)
@@ -89,12 +87,10 @@
   let handleGlobalKeydown = (event: KeyboardEvent) => {
     if (!isSettings) return
 
-    if (event.key !== $userConfig.keybind.close) return
-
     // A close key that is a plain character (a custom keybind like `q`) must
     // not close settings while that character is being typed into a field.
     // Named keys such as Escape still close from anywhere.
-    if (isTypedCharacter(event)) return
+    if (!isKeybindKey(event, $userConfig.keybind.close)) return
 
     event.preventDefault()
     closeSettings()

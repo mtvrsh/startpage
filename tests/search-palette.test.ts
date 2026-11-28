@@ -207,3 +207,25 @@ describe('SearchPalette feedback', () => {
     )
   })
 })
+
+describe('SearchPalette URL detection', () => {
+  test('renders a safe absolute href for a schemeless channel URL', async () => {
+    await openAndType('youtube.com/@foo')
+
+    expect(target.querySelector<HTMLAnchorElement>('.palette__link')?.getAttribute('href')).toBe(
+      'https://youtube.com/@foo',
+    )
+  })
+
+  test('searches text that merely mentions youtube.com', async () => {
+    await openAndType('how to find youtube.com channels')
+
+    expect(target.querySelector('.palette__link')).toBeNull()
+  })
+
+  test('does not treat an unsafe scheme mentioning youtube.com as a URL', async () => {
+    await openAndType('javascript:alert(1)//youtube.com')
+
+    expect(target.querySelector('.palette__link')).toBeNull()
+  })
+})

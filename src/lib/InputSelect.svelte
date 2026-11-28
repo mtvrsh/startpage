@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { id, label, use = $bindable(), options = $bindable(), disabled = false } = $props()
+  let { id, label, use = $bindable(), options, disabled = false } = $props()
 
   let setUse = (e: Event) => {
     const target = e.target as HTMLSelectElement

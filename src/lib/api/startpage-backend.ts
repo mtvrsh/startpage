@@ -13,7 +13,7 @@ function getText(obj: any): string {
   return obj.text || obj.runs?.map((run: any) => run.text).join('') || ''
 }
 
-function bestThumbnail(thumbnails: any[]): string {
+function bestThumbnail(thumbnails?: any[]): string {
   if (!thumbnails?.length) return ''
   const url = thumbnails.at(-1).url
   if (typeof url !== 'string') return ''
@@ -32,7 +32,7 @@ export class StartpageBackend implements Backend {
     })
     if (!response.ok) throw new Error(`Search failed (HTTP ${response.status})`)
 
-    const channels = asSearchArray(await readSearchResponse(response))
+    const channels = asSearchArray(await readSearchResponse(response), 'id')
 
     return channels.map((channel) => ({
       url: `https://youtube.com/channel/${channel.id}`,

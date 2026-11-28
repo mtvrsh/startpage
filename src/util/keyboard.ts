@@ -20,3 +20,8 @@ export function isTypedCharacter(event: KeyboardEvent): boolean {
   const type = (target as HTMLInputElement).type
   return !['button', 'submit', 'checkbox', 'radio'].includes(type)
 }
+
+/** True when the event presses `key`, except while that character is being typed into a field. */
+export function isKeybindKey(event: KeyboardEvent, key: string): boolean {
+  return !isTypedCharacter(event) && event.key === key
+}

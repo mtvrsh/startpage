@@ -253,6 +253,18 @@ describe('shared backend contract', () => {
             'Search returned an unexpected response',
           )
         })
+
+        test('rejects malformed search items without leaking a TypeError', async () => {
+          c.routes({
+            search: {
+              body: c.name === 'piped' ? { items: [null] } : [{}],
+            },
+          })
+
+          await expect(c.backend.search('query')).rejects.toThrow(
+            'Search returned an unexpected response',
+          )
+        })
       })
 
       describe('fetchChannel', () => {

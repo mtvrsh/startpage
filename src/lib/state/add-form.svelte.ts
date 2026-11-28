@@ -1,3 +1,5 @@
+import { errorMessage } from '../../util/errors'
+
 export interface AddFormFields {
   url: string
   name: string
@@ -33,12 +35,7 @@ export function createAddForm(
       })
       .catch((reason) => {
         form.error = true
-        form.errorMessage =
-          typeof reason === 'string'
-            ? reason
-            : reason instanceof Error
-              ? reason.message
-              : String(reason)
+        form.errorMessage = errorMessage(reason)
       })
   }
 }
