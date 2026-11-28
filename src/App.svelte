@@ -10,6 +10,7 @@
   import { Config, config as userConfig } from './share/config'
   import { Status } from './share/status'
   import { isTypedCharacter } from './util/keyboard'
+  import { applyTheme } from './lib/theme'
   import { registerServiceWorker } from './lib/service-worker'
   import Dock from './lib/Dock.svelte'
   import FetchProgress from './lib/FetchProgress.svelte'
@@ -64,6 +65,10 @@
   let wasSettings = false
 
   $effect(() => {
+    // Read the theme here too: this effect samples the token colors below, so
+    // it must re-run (after applying the new theme) when settings change one.
+    applyTheme($userConfig.themePalette, $userConfig.themeMode)
+
     if (isSettings && !wasSettings) previousFocus = document.activeElement as HTMLElement | null
 
     if (!isSettings && wasSettings) previousFocus?.focus?.()

@@ -5,6 +5,11 @@ describe('Config', () => {
   it('Hides feed entry summaries by default', () => {
     expect(defaults.feedShowSummary).toBe(false)
   })
+
+  it('defaults to Gruvbox following the system scheme', () => {
+    expect(defaults.themePalette).toBe('gruvbox')
+    expect(defaults.themeMode).toBe('system')
+  })
 })
 
 describe('parseConfig', () => {
@@ -26,6 +31,18 @@ describe('parseConfig', () => {
       defaults.instanceType,
     )
     expect(parseConfig({ instanceType: 42 }).instanceType).toBe(defaults.instanceType)
+  })
+
+  it('rejects unknown theme palettes and modes', () => {
+    expect(parseConfig({ themePalette: 'solarized' }).themePalette).toBe(defaults.themePalette)
+    expect(parseConfig({ themePalette: 42 }).themePalette).toBe(defaults.themePalette)
+    expect(parseConfig({ themeMode: 'auto' }).themeMode).toBe(defaults.themeMode)
+    expect(parseConfig({ themePalette: 'catppuccin', themeMode: 'dark' })).toEqual({
+      ...defaults,
+      themePalette: 'catppuccin',
+      themeMode: 'dark',
+    })
+    expect(parseConfig({ themePalette: 'opencode' }).themePalette).toBe('opencode')
   })
 
   it('demotes malformed instances and keeps valid ones', () => {
@@ -176,6 +193,18 @@ describe('parseConfig strict mode', () => {
       'config.feedShowSummary: expected a boolean',
     ])
     expect(parsed).toEqual({ ...defaults, readerLimit: 1 })
+  })
+
+  it('reports malformed theme fields', () => {
+    const issues: string[] = []
+    const parsed = parseConfig({ themePalette: 'solarized', themeMode: 'auto' }, issues)
+
+    expect(issues).toEqual([
+      'config.themePalette: expected a known palette',
+      'config.themeMode: expected system, light or dark',
+    ])
+    expect(parsed.themePalette).toBe(defaults.themePalette)
+    expect(parsed.themeMode).toBe(defaults.themeMode)
   })
 
   it('treats cleared number fields (null) as unset, not malformed', () => {

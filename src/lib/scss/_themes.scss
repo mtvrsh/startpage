@@ -1,53 +1,143 @@
-/* https://github.com/morhetz/gruvbox#palette */
+@use 'sass:color';
+@use 'sass:map';
 
-$gruvbox-dark-bg-0: #282828;
-$gruvbox-dark-bg-1: #3c3836;
-$gruvbox-dark-bg-2: #504945;
-$gruvbox-dark-bg-3: #665c54;
-$gruvbox-dark-bg-4: #7c6f64;
-$gruvbox-dark-fg-0: #fbf1c7;
-$gruvbox-dark-fg-1: #ebdbb2;
-$gruvbox-dark-fg-2: #d5c4a1;
-$gruvbox-dark-fg-3: #bdae93;
-$gruvbox-dark-fg-4: #a89984;
-$gruvbox-dark-gray: #928374;
-$gruvbox-dark-red-0: #cc241d;
-$gruvbox-dark-red-1: #fb4934;
-$gruvbox-dark-green-0: #98971a;
-$gruvbox-dark-green-1: #b8bb26;
-$gruvbox-dark-blue-0: #458588;
-$gruvbox-dark-blue-1: #83a598;
-$gruvbox-dark-aqua-0: #689d6a;
-$gruvbox-dark-aqua-1: #8ec07c;
-$gruvbox-dark-yellow-0: #d79921;
-$gruvbox-dark-yellow-1: #fabd2f;
-$gruvbox-dark-purple-0: #b16286;
-$gruvbox-dark-purple-1: #d3869b;
-$gruvbox-dark-orange-0: #d65d0e;
-$gruvbox-dark-orange-1: #fe8019;
+// Semantic roles for every palette/mode pair. Keys match the `--color-*`
+// tokens emitted by theme-tokens; `on-*` entries are fixed contrast foregrounds
+// for their fills, not the palette's text color. To add a palette, add a
+// light/dark pair here, its key in src/lib/theme.ts and labels in strings.ts.
+//
+// Gruvbox: https://github.com/morhetz/gruvbox#palette
+// Catppuccin: https://github.com/catppuccin/catppuccin#palettes
+// OpenCode oc-2: packages/ui/src/theme/themes/oc-2.json in
+// https://github.com/anomalyco/opencode (values copied, not fetched at runtime).
+$palettes: (
+  gruvbox: (
+    light: (
+      bg: #fbf1c7,
+      fg: #282828,
+      fg-inactive: #7c6f64,
+      surface: #ebdbb2,
+      surface-light: #d5c4a1,
+      accent: #689d6a,
+      accent-text: #427b58,
+      accent-light: #427b58,
+      on-accent: #282828,
+      on-accent-light: #fbf1c7,
+      error: #cc241d,
+      error-text: #9d0006,
+      on-error: #fbf1c7,
+      visited: #8f3f71,
+    ),
+    dark: (
+      bg: #282828,
+      fg: #fbf1c7,
+      fg-inactive: #a89984,
+      surface: #3c3836,
+      surface-light: #504945,
+      accent: #689d6a,
+      accent-text: #8ec07c,
+      accent-light: #8ec07c,
+      on-accent: #282828,
+      on-accent-light: #282828,
+      error: #cc241d,
+      error-text: #fb4934,
+      on-error: #fbf1c7,
+      visited: #d3869b,
+    ),
+  ),
+  catppuccin: (
+    light: (
+      bg: #eff1f5,
+      fg: #4c4f69,
+      fg-inactive: #5c5f77,
+      surface: #e6e9ef,
+      surface-light: #dce0e8,
+      // Latte's green needs darker variants for readable small text and for
+      // accent-tinted rows; the fill itself stays the palette's green.
+      accent: #40a02b,
+      accent-text: #2e6f22,
+      accent-light: #307820,
+      on-accent: #1e1e2e,
+      on-accent-light: #eff1f5,
+      error: #d20f39,
+      error-text: #d20f39,
+      on-error: #eff1f5,
+      visited: #8839ef,
+    ),
+    dark: (
+      bg: #1e1e2e,
+      fg: #cdd6f4,
+      fg-inactive: #a6adc8,
+      surface: #313244,
+      surface-light: #45475a,
+      accent: #a6e3a1,
+      accent-text: #a6e3a1,
+      accent-light: #a6e3a1,
+      on-accent: #1e1e2e,
+      on-accent-light: #1e1e2e,
+      error: #f38ba8,
+      error-text: #f38ba8,
+      on-error: #1e1e2e,
+      visited: #cba6f7,
+    ),
+  ),
+  opencode: (
+    light: (
+      bg: #ffffff,
+      fg: #171311,
+      fg-inactive: #6f6f6f,
+      surface: #f2f2f2,
+      surface-light: #e8e8e8,
+      // Blue is the theme's interactive/text accent. Its fills use the
+      // contrast-safe ramp steps rather than palette.interactive (#034cff).
+      accent: #3b5cf6,
+      accent-text: #3b5cf6,
+      accent-light: #3250df,
+      on-accent: #ffffff,
+      on-accent-light: #ffffff,
+      error: #d92e3c,
+      error-text: #b82d35,
+      on-error: #ffffff,
+      visited: #a753ae,
+    ),
+    dark: (
+      bg: #161616,
+      fg: #f1ece8,
+      fg-inactive: #a0a0a0,
+      surface: #242424,
+      surface-light: #2e2e2e,
+      accent: #3b5cf6,
+      accent-text: #7698fd,
+      accent-light: #7698fd,
+      on-accent: #ffffff,
+      on-accent-light: #161616,
+      error: #f17471,
+      error-text: #f17471,
+      on-error: #161616,
+      visited: #edb2f1,
+    ),
+  ),
+);
 
-$gruvbox-light-bg-0: #fbf1c7;
-$gruvbox-light-bg-1: #ebdbb2;
-$gruvbox-light-bg-2: #d5c4a1;
-$gruvbox-light-bg-3: #bdae93;
-$gruvbox-light-bg-4: #a89984;
-$gruvbox-light-fg-0: #282828;
-$gruvbox-light-fg-1: #3c3836;
-$gruvbox-light-fg-2: #504945;
-$gruvbox-light-fg-3: #665c54;
-$gruvbox-light-fg-4: #7c6f64;
-$gruvbox-light-gray: #928374;
-$gruvbox-light-red-0: #cc241d;
-$gruvbox-light-red-1: #9d0006;
-$gruvbox-light-green-0: #98971a;
-$gruvbox-light-green-1: #79740e;
-$gruvbox-light-blue-0: #458588;
-$gruvbox-light-blue-1: #076678;
-$gruvbox-light-aqua-0: #689d6a;
-$gruvbox-light-aqua-1: #427b58;
-$gruvbox-light-yellow-0: #d79921;
-$gruvbox-light-yellow-1: #b57614;
-$gruvbox-light-purple-0: #b16286;
-$gruvbox-light-purple-1: #8f3f71;
-$gruvbox-light-orange-0: #d65d0e;
-$gruvbox-light-orange-1: #af3a03;
+// The one source of truth for the color tokens. Palette definitions only
+// provide role values; every selector in app.scss includes this mixin.
+@mixin theme-tokens($colors) {
+  --color-bg: #{map.get($colors, bg)};
+  --color-fg: #{map.get($colors, fg)};
+  --color-fg-inactive: #{map.get($colors, fg-inactive)};
+  --color-surface: #{map.get($colors, surface)};
+  --color-surface-light: #{map.get($colors, surface-light)};
+  --color-accent: #{map.get($colors, accent)};
+  --color-accent-text: #{map.get($colors, accent-text)};
+  --color-accent-light: #{map.get($colors, accent-light)};
+  --color-on-accent: #{map.get($colors, on-accent)};
+  --color-on-accent-light: #{map.get($colors, on-accent-light)};
+  --color-error: #{map.get($colors, error)};
+  --color-error-text: #{map.get($colors, error-text)};
+  --color-on-error: #{map.get($colors, on-error)};
+  --color-visited: #{map.get($colors, visited)};
+
+  // Page color reported to the browser UI; the modal variant is the same color
+  // under the shared 50% black backdrop.
+  --theme-color-overlay: #{color.mix(#000, map.get($colors, bg), 50%)};
+}

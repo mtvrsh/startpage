@@ -2,6 +2,7 @@ import { writable } from 'svelte/store'
 import { LocalStorage } from '../util/storage'
 import { isHttpUrl, isRecord } from '../util/validate'
 import { isInstanceType, type InstanceType } from '../lib/api/backend-types'
+import { isMode, isPalette, type Mode, type Palette } from '../lib/theme'
 
 const API_URL = 'https://startpage-api.mtvrs.workers.dev'
 
@@ -23,6 +24,8 @@ export const defaults = {
     focusSearch: { user: '', default: 's' },
     openSettings: { user: '', default: ',' },
   },
+  themePalette: 'gruvbox' as Palette,
+  themeMode: 'system' as Mode,
   instanceType: 'startpage' as InstanceType,
   instance: { label: 'wireway.ch', value: 'https://pipedapi.wireway.ch' },
   instances: [
@@ -184,6 +187,28 @@ function readInstanceType(value: unknown, issues?: string[]): InstanceType {
   return value
 }
 
+function readPalette(value: unknown, issues?: string[]): Palette {
+  if (value === undefined) return defaults.themePalette
+
+  if (!isPalette(value)) {
+    issues?.push('config.themePalette: expected a known palette')
+    return defaults.themePalette
+  }
+
+  return value
+}
+
+function readMode(value: unknown, issues?: string[]): Mode {
+  if (value === undefined) return defaults.themeMode
+
+  if (!isMode(value)) {
+    issues?.push('config.themeMode: expected system, light or dark')
+    return defaults.themeMode
+  }
+
+  return value
+}
+
 /**
  * Validates stored/imported config against the defaults, field by field:
  * unknown keys are dropped, missing or malformed values fall back to the
@@ -218,6 +243,8 @@ export function parseConfig(raw: unknown, issues?: string[]): AppConfig {
         issues,
       ),
     },
+    themePalette: readPalette(source.themePalette, issues),
+    themeMode: readMode(source.themeMode, issues),
     instanceType: readInstanceType(source.instanceType, issues),
     instance: readInstance(source.instance, defaults.instance, 'config.instance', issues),
     instances: readInstances(source.instances, defaults.instances, 'config.instances', issues),

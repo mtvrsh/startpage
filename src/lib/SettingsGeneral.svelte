@@ -8,6 +8,7 @@
   import { Feeds } from '../share/feeds'
   import { isRecord } from '../util/validate'
   import { buildConfigFile } from '../share/config-file'
+  import { MODES, PALETTES, isMode, isPalette, type Mode, type Palette } from '../lib/theme'
   import InputNumber from './InputNumber.svelte'
   import InputSelect from './InputSelect.svelte'
   import Text from './inputs/Text.svelte'
@@ -34,6 +35,32 @@
   $effect(() => {
     $config.instanceType = backendUse.value
   })
+
+  const paletteLabel: Record<Palette, string> = {
+    gruvbox: strings.themeGruvbox,
+    catppuccin: strings.themeCatppuccin,
+    opencode: strings.themeOpenCode,
+  }
+
+  const modeLabel: Record<Mode, string> = {
+    system: strings.themeSystem,
+    light: strings.themeLight,
+    dark: strings.themeDark,
+  }
+
+  const initialPalette = isPalette($config.themePalette)
+    ? $config.themePalette
+    : defaults.themePalette
+  let paletteUse = $state({ value: initialPalette, label: paletteLabel[initialPalette] })
+
+  const initialMode = isMode($config.themeMode) ? $config.themeMode : defaults.themeMode
+  let modeUse = $state({ value: initialMode, label: modeLabel[initialMode] })
+
+  $effect(() => {
+    $config.themePalette = paletteUse.value
+    $config.themeMode = modeUse.value
+  })
+
   let importInput: HTMLInputElement
 
   let exportConfig = () => {
@@ -87,6 +114,11 @@
         if (nextConfig) {
           config.set(nextConfig)
           useBackend(nextConfig.instanceType)
+          paletteUse = {
+            value: nextConfig.themePalette,
+            label: paletteLabel[nextConfig.themePalette],
+          }
+          modeUse = { value: nextConfig.themeMode, label: modeLabel[nextConfig.themeMode] }
         }
         if (nextBookmarks) Bookmarks.restore(nextBookmarks)
         if (nextChannels) {
@@ -117,6 +149,30 @@
 {/snippet}
 
 <ul class="general">
+  <li class="general__group">
+    {@render separator(strings.appearance)}
+
+    <ul class="general__group-list">
+      <li class="general__group-list-item">
+        <InputSelect
+          id="settings-theme-palette"
+          label={strings.themePalette}
+          bind:use={paletteUse}
+          options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
+        />
+      </li>
+
+      <li class="general__group-list-item">
+        <InputSelect
+          id="settings-theme-mode"
+          label={strings.themeMode}
+          bind:use={modeUse}
+          options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
+        />
+      </li>
+    </ul>
+  </li>
+
   <li class="general__group">
     {@render separator(strings.backend)}
 
