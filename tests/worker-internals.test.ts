@@ -719,12 +719,6 @@ describe('shorts lockup items in listings', () => {
         duration: { seconds: '0', text: '' },
         is_live: false,
         is_upcoming: false,
-        is_premiere: false,
-        best_thumbnail: {
-          url: 'https://i.ytimg.com/vi/8U19uSzmPUU/oardefault.jpg',
-          width: 360,
-          height: 202,
-        },
       },
     ])
   })

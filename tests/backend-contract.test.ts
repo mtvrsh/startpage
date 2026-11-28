@@ -107,7 +107,6 @@ function startpageVideo(overrides: Record<string, unknown> = {}) {
     duration: { seconds: String(DURATION_SECONDS), text: '1:37', is_live: false },
     is_live: false,
     is_upcoming: false,
-    is_premiere: false,
     ...overrides,
   }
 }

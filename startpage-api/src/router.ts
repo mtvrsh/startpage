@@ -455,46 +455,25 @@ async function getChannel(channelId: string): Promise<Response> {
   }
 
   const result = videos
-    .map((v: any) => {
-      const id = resolveVideoId(v)
-      if (!id) return null
-      const thumbnails = resolveLockupThumbnails(v)
-      const best = thumbnails[0] || null
-      const durText = extractDuration(v)
-      const published = extractPublished(v)
-      return {
-        video_id: id,
-        title: {
-          text:
-            v.metadata?.title?.toString() ||
-            v.overlay_metadata?.primary_text?.toString() ||
-            v.title?.toString() ||
-            '',
-        },
-        thumbnails,
-        author: { id: chId, name: chName, thumbnails: chThumbs },
-        published,
-        uploaded: parseRelativeMs(published.text),
-        duration: durText || { seconds: '0', text: '' },
-        is_live: durText?.is_live || !!v.is_live,
-        is_upcoming: !!v.is_upcoming,
-        upcoming: upcomingIso(v),
-        is_premiere: false,
-        best_thumbnail: best ? { url: best.url, width: best.width, height: best.height } : null,
-      }
-    })
+    .map((v: any) =>
+      mapListingVideo(v, 'video_id', { id: chId, name: chName, thumbnails: chThumbs }),
+    )
     .filter(Boolean)
 
   return json(result, 200, {}, LISTING_CACHE_SECONDS)
 }
 
-function mapPlaylistItem(v: any) {
+// Both listings read the same loosely-shaped YouTube items. Channel responses
+// expose the id as `video_id` and carry channel metadata as author; playlist
+// responses use `id` and the item's own author.
+function mapListingVideo(v: any, idKey: 'video_id' | 'id', author: any) {
   const id = resolveVideoId(v)
   if (!id) return null
-  const published = extractPublished(v)
+  const thumbnails = resolveLockupThumbnails(v)
   const durText = extractDuration(v)
+  const published = extractPublished(v)
   return {
-    id,
+    [idKey]: id,
     title: {
       text:
         v.metadata?.title?.toString() ||
@@ -502,8 +481,8 @@ function mapPlaylistItem(v: any) {
         v.title?.toString() ||
         '',
     },
-    thumbnails: resolveLockupThumbnails(v),
-    author: v.author,
+    thumbnails,
+    author,
     published,
     uploaded: parseRelativeMs(published.text),
     duration: durText || { seconds: '0', text: '' },
@@ -588,7 +567,7 @@ async function getPlaylist(playlistId: string): Promise<Response> {
     if (lockups.length > 0) items = lockups
   }
 
-  items = items.map(mapPlaylistItem).filter(Boolean)
+  items = items.map((v: any) => mapListingVideo(v, 'id', v.author)).filter(Boolean)
 
   return json(
     {
