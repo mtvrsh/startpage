@@ -260,11 +260,9 @@
 
     &__tag {
       padding: 0;
-      overflow: hidden;
+      @include ellipsis;
       font-size: $font-size-body;
       color: var(--color-fg-inactive);
-      white-space: nowrap;
-      text-overflow: ellipsis;
       user-select: none;
     }
 
@@ -292,10 +290,8 @@
       flex: 0 1 auto;
       min-width: 0;
       padding: $gap-0 0;
-      overflow: hidden;
+      @include ellipsis;
       font-size: $font-size-ui;
-      white-space: nowrap;
-      text-overflow: ellipsis;
       user-select: none;
       -webkit-touch-callout: none;
     }

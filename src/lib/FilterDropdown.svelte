@@ -209,9 +209,7 @@
 
     &__name {
       min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      @include ellipsis;
     }
 
     // Red square on the collapsed toggler listing the failing feed names as
@@ -257,14 +255,7 @@
 
       // Hover/focus uses the same accent fill as the bottom tabs and the
       // other buttons; the label switches to the fill's foreground.
-      &:hover,
-      &:focus-within {
-        background: var(--color-accent);
-
-        .filter__select {
-          color: var(--color-on-accent);
-        }
-      }
+      @include hover-tint('.filter__select', 'focus-within');
 
       // Selection wins over the generic hover/focus fill.
       &.active:hover,
@@ -284,13 +275,11 @@
       flex: 1;
       min-width: 0;
       padding: $gap-1;
-      overflow: hidden;
+      @include ellipsis;
       font: inherit;
       font-size: $font-size-ui;
       color: var(--color-accent-text);
       text-align: left;
-      white-space: nowrap;
-      text-overflow: ellipsis;
       // Transparent (not inherit) so the row's own hover/focus tint shows
       // through, including on the "All" row where this button is the direct
       // child of the row.

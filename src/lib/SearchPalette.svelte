@@ -368,15 +368,7 @@
       text-decoration: none;
 
       // Same hover fill as the bottom tabs and the dropdown rows.
-      &:hover,
-      &:focus {
-        background: var(--color-accent);
-        outline: none;
-
-        .palette__name {
-          color: var(--color-on-accent);
-        }
-      }
+      @include hover-tint('.palette__name');
     }
 
     &__thumbnail {
@@ -394,10 +386,8 @@
 
     &__name {
       min-width: 0;
-      overflow: hidden;
+      @include ellipsis;
       font-size: $font-size-ui;
-      white-space: nowrap;
-      text-overflow: ellipsis;
     }
   }
 </style>

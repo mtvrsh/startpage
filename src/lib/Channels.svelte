@@ -179,9 +179,7 @@
         font-size: $font-size-ui;
         // Single-line fallback where -webkit-line-clamp is unsupported; the
         // mixin overrides white-space where it is supported.
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        @include ellipsis;
         @include line-clamp(3);
 
         &-url:visited {

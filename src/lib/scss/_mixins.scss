@@ -14,6 +14,27 @@
   background: var(--color-accent-light);
 }
 
+/// Hover/focus counterpart for rows and links: accent fill with its fixed
+/// foreground on the given child. `$focus` selects `:focus` or `:focus-within`.
+@mixin hover-tint($child, $focus: 'focus') {
+  &:hover,
+  &:#{$focus} {
+    background: var(--color-accent);
+    outline: none;
+
+    #{$child} {
+      color: var(--color-on-accent);
+    }
+  }
+}
+
+/// Single-line truncation for labels and row text.
+@mixin ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 // One look for every text-entry control: tan field, dark text, muted hint and
 // an accent ring on focus. Contexts only add sizing (width/flex) and error
 // variants on top.

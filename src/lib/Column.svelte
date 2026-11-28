@@ -99,11 +99,9 @@
 
     &__title {
       min-width: 0;
-      overflow: hidden;
+      @include ellipsis;
       font-size: $font-size-ui;
       color: var(--color-fg-inactive);
-      white-space: nowrap;
-      text-overflow: ellipsis;
       user-select: none;
     }
 

@@ -189,9 +189,7 @@
       }
 
       &-feed {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        @include ellipsis;
       }
     }
   }
