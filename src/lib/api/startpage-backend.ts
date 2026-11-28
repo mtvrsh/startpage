@@ -1,11 +1,16 @@
 import { get } from 'svelte/store'
 import { config } from '../../share/config'
-import humanizeDuration from 'humanize-duration'
+import { fetchOptions } from '../../util/fetch-options'
 import type { Backend } from './backend'
 import type { Channel } from '../../share/channels'
 import type { SearchChannelsResult } from '../../util/piped'
-import { isChannelId } from '../../util/youtube'
 import { asSearchArray, readSearchResponse } from './search-response'
+import {
+  backendMessages,
+  formatDurationSeconds,
+  playlistUrl,
+  uploadsPlaylistId,
+} from './backend-shared'
 
 function getText(obj: any): string {
   if (!obj) return ''
@@ -27,10 +32,11 @@ export class StartpageBackend implements Backend {
 
   async search(query: string): Promise<SearchChannelsResult[]> {
     const { backendUrl, timeoutInSeconds } = get(config)
-    const response = await fetch(`${backendUrl}/search/channels?q=${encodeURIComponent(query)}`, {
-      signal: AbortSignal.timeout(timeoutInSeconds * 1000),
-    })
-    if (!response.ok) throw new Error(`Search failed (HTTP ${response.status})`)
+    const response = await fetch(
+      `${backendUrl}/search/channels?q=${encodeURIComponent(query)}`,
+      fetchOptions({ timeoutMs: timeoutInSeconds * 1000 }),
+    )
+    if (!response.ok) throw new Error(backendMessages.searchFailed(response.status))
 
     const channels = asSearchArray(await readSearchResponse(response), 'id')
 
@@ -44,18 +50,19 @@ export class StartpageBackend implements Backend {
 
   async fetchChannel(id: string, reload = false): Promise<Channel> {
     const { backendUrl, feedFetchAll } = get(config)
-    // The uploads playlist id only exists for real `UC…` channel ids; handles
-    // and legacy keys have to go through the channel endpoint.
-    const fetchAll = feedFetchAll && isChannelId(id)
+    // Handles and legacy keys have no uploads playlist, so they go through the
+    // channel endpoint instead.
+    const uploads = uploadsPlaylistId(id)
+    const fetchAll = feedFetchAll && uploads
     const response = await this.request(
-      fetchAll ? `${backendUrl}/playlists/UU${id.slice(2)}` : `${backendUrl}/channels/${id}`,
+      fetchAll ? `${backendUrl}/playlists/${fetchAll}` : `${backendUrl}/channels/${id}`,
       reload,
     )
-    if (!response.ok) throw new Error(`Failed to fetch channel ${id}`)
+    if (!response.ok) throw new Error(backendMessages.fetchFailed('channel', id))
 
     const data: any = await response.json()
     const feedItems: any[] = fetchAll ? data.items : data
-    if (!feedItems?.length) throw new Error(`No videos found for ${id}`)
+    if (!feedItems?.length) throw new Error(backendMessages.noVideos(id))
 
     const author = fetchAll ? data.author : feedItems[0].author
 
@@ -72,18 +79,18 @@ export class StartpageBackend implements Backend {
   async fetchPlaylist(id: string, reload = false): Promise<Channel> {
     const { backendUrl } = get(config)
     const response = await this.request(`${backendUrl}/playlists/${id}`, reload)
-    if (!response.ok) throw new Error(`Failed to fetch playlist ${id}`)
+    if (!response.ok) throw new Error(backendMessages.fetchFailed('playlist', id))
 
     const data: any = await response.json()
     const feedItems: any[] = data.items || []
-    if (!feedItems?.length) throw new Error(`No videos found for playlist ${id}`)
+    if (!feedItems?.length) throw new Error(backendMessages.noVideosPlaylist(id))
 
     const author = data.author || feedItems[0].author
 
     const videos = this.mapVideos(feedItems, (video) => video.id)
 
     return {
-      url: `https://youtube.com/playlist?list=${id}`,
+      url: playlistUrl(id),
       name: data.name || author?.name || '',
       displayName: data.name || author?.name || '',
       videos,
@@ -91,13 +98,10 @@ export class StartpageBackend implements Backend {
   }
 
   private request(url: string, reload: boolean): Promise<Response> {
-    return fetch(url, {
-      // The worker marks listings `private, max-age=…`, so a normal refetch
-      // reuses the browser cache. `reload` forces the network and refreshes
-      // that entry for the sync button and expired local cache lifetimes.
-      cache: reload ? 'reload' : 'default',
-      signal: AbortSignal.timeout(get(config).timeoutInSeconds * 1000),
-    })
+    // The worker marks listings `private, max-age=…`, so a normal refetch
+    // reuses the browser cache. fetchOptions' reload forces the network for
+    // the sync button and expired local cache lifetimes.
+    return fetch(url, fetchOptions({ reload, timeoutMs: get(config).timeoutInSeconds * 1000 }))
   }
 
   private mapVideos(feedItems: any[], videoId: (video: any) => string) {
@@ -121,10 +125,7 @@ export class StartpageBackend implements Backend {
   private formatDuration(duration: any, isLive: boolean): string {
     if (isLive) return 'live'
     if (!duration?.seconds || duration.seconds === '0') return ''
-    return humanizeDuration(duration.seconds * 1000, {
-      round: true,
-      units: duration.seconds >= 60 ? ['h', 'm'] : ['s'],
-    })
+    return formatDurationSeconds(Number(duration.seconds))
   }
 
   private getUploaded(video: any): number {

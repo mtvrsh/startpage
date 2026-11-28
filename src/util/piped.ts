@@ -1,5 +1,6 @@
 import { get } from 'svelte/store'
 import { config } from '../share/config'
+import { fetchOptions } from './fetch-options'
 
 export class Piped {
   static RELOAD = false
@@ -12,10 +13,7 @@ export class Piped {
       timeoutInSeconds,
     } = get(config)
 
-    return fetch(baseUrl + endpoint, {
-      cache: reload ? 'reload' : 'default',
-      signal: AbortSignal.timeout(timeoutInSeconds * 1000),
-    })
+    return fetch(baseUrl + endpoint, fetchOptions({ reload, timeoutMs: timeoutInSeconds * 1000 }))
   }
 
   static getPlaylist(id: string, { reload = this.RELOAD } = {}) {

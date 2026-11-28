@@ -1,9 +1,15 @@
 import { get } from 'svelte/store'
 import { config } from '../../share/config'
 import { Piped } from '../../util/piped'
-import { getDirectThumbnail, isChannelId } from '../../util/youtube'
+import { getDirectThumbnail } from '../../util/youtube'
 import humanizeDuration from 'humanize-duration'
 import type { Backend } from './backend'
+import {
+  backendMessages,
+  formatDurationSeconds,
+  playlistUrl,
+  uploadsPlaylistId,
+} from './backend-shared'
 import type { Channel } from '../../share/channels'
 import type { SearchChannelsResult } from '../../util/piped'
 import { asSearchArray, readSearchResponse } from './search-response'
@@ -13,7 +19,7 @@ export class PipedBackend implements Backend {
 
   async search(query: string): Promise<SearchChannelsResult[]> {
     const response = await Piped.search(query, { filter: Piped.FILTER_CHANNELS })
-    if (!response.ok) throw new Error(`Search failed (HTTP ${response.status})`)
+    if (!response.ok) throw new Error(backendMessages.searchFailed(response.status))
 
     const data = (await readSearchResponse(response)) as { items?: unknown } | null
     const items = asSearchArray(data?.items, 'url')
@@ -35,18 +41,19 @@ export class PipedBackend implements Backend {
   }
 
   async fetchChannel(id: string, reload = Piped.RELOAD): Promise<Channel> {
+    const uploads = uploadsPlaylistId(id)
     const endpoint =
-      get(config).feedFetchAll && isChannelId(id)
-        ? `/playlists/UU${id.slice(2)}`
+      get(config).feedFetchAll && uploads
+        ? `/playlists/${uploads}`
         : `/channels/tabs?data=${encodeURIComponent(JSON.stringify({ id: `${id}`, contentFilters: ['videos'] }))}`
 
     const response = await Piped.get(endpoint, reload)
-    if (!response.ok) throw new Error(`Failed to fetch channel ${id}`)
+    if (!response.ok) throw new Error(backendMessages.fetchFailed('channel', id))
 
     const data = await response.json()
     const streams = data.relatedStreams ?? data.content
 
-    if (!streams?.length) throw new Error(`No videos found for ${id}`)
+    if (!streams?.length) throw new Error(backendMessages.noVideos(id))
 
     return {
       url: 'https://youtube.com' + streams[0].uploaderUrl,
@@ -58,14 +65,14 @@ export class PipedBackend implements Backend {
 
   async fetchPlaylist(id: string, reload = Piped.RELOAD): Promise<Channel> {
     const response = await Piped.getPlaylist(id, { reload })
-    if (!response.ok) throw new Error(`Failed to fetch playlist ${id}`)
+    if (!response.ok) throw new Error(backendMessages.fetchFailed('playlist', id))
 
     const data = await response.json()
     const streams = data.relatedStreams ?? []
-    if (!streams.length) throw new Error(`No videos found for playlist ${id}`)
+    if (!streams.length) throw new Error(backendMessages.noVideosPlaylist(id))
 
     return {
-      url: `https://youtube.com/playlist?list=${id.toString()}`,
+      url: playlistUrl(id),
       name: data.name,
       displayName: data.name,
       videos: this.mapVideos(streams),
@@ -76,13 +83,7 @@ export class PipedBackend implements Backend {
     const useDirectThumbnails = get(config).useDirectThumbnails
 
     return streams.map((video) => {
-      let duration = humanizeDuration(video.duration * 1000, {
-        round: true,
-        units: video.duration >= 60 ? ['h', 'm'] : ['s'],
-      })
-      if (video.duration == 0) {
-        duration = ''
-      }
+      let duration = formatDurationSeconds(Number(video.duration))
 
       let uploaded = video.uploaded
       let uploadedDate = video.uploadedDate

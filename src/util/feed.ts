@@ -1,6 +1,7 @@
 import { get } from 'svelte/store'
 import { config } from '../share/config'
 import { hostnameOrUrl, parseHttpUrl } from './url'
+import { fetchOptions } from './fetch-options'
 
 export interface ParsedEntry {
   url: string
@@ -169,15 +170,7 @@ async function fetchFeedXml(
   const proxy = get(config).feedProxyUrl.trim().replace(/\/+$/, '')
   const target = proxy ? `${proxy}/feed?url=${encodeURIComponent(url)}` : url
 
-  const signal =
-    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-      ? AbortSignal.timeout(timeoutInMs)
-      : undefined
-
-  const response = await fetch(target, {
-    cache: reload ? 'reload' : 'default',
-    signal,
-  })
+  const response = await fetch(target, fetchOptions({ reload, timeoutMs: timeoutInMs }))
 
   if (!response.ok) {
     let message = `HTTP ${response.status}`
