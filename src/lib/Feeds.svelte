@@ -3,15 +3,18 @@
   import { config } from '../share/config'
   import { Feeds, entries, feedStates, feeds } from '../share/feeds'
   import { app } from './state/app.svelte'
+  import { createAddForm, type AddFormFields } from './state/add-form.svelte'
   import Column from './Column.svelte'
   import Empty from './Empty.svelte'
   import FilterDropdown from './FilterDropdown.svelte'
 
   let adding = $state(false)
-  let url = $state('')
-  let name = $state('')
-  let errorUrl = $state(false)
-  let errorMessage = $state('')
+  let addForm = $state<AddFormFields>({ url: '', name: '', error: false, errorMessage: '' })
+  let submit = createAddForm(
+    addForm,
+    (url, name) => Feeds.add(url, name),
+    () => (adding = false),
+  )
 
   Feeds.refetch()
 
@@ -54,29 +57,6 @@
       .slice(0, $config.readerLimit)
   })
 
-  let submit = (event: SubmitEvent) => {
-    event.preventDefault()
-
-    errorUrl = false
-    errorMessage = ''
-
-    if (!url.trim()) {
-      errorUrl = true
-      return
-    }
-
-    Feeds.add(url, name)
-      .then(() => {
-        url = ''
-        name = ''
-        adding = false
-      })
-      .catch((error) => {
-        errorUrl = true
-        errorMessage = error instanceof Error ? error.message : String(error)
-      })
-  }
-
   let selectedError = $derived(
     app.feedFilter === strings.allKebabCase ? undefined : $feedStates.get(app.feedFilter)?.error,
   )
@@ -108,21 +88,21 @@
     <form onsubmit={submit}>
       <input
         class="column__input"
-        class:error={errorUrl}
-        bind:value={url}
+        class:error={addForm.error}
+        bind:value={addForm.url}
         placeholder={strings.feedUrl}
         aria-label={strings.feedUrl}
-        aria-invalid={errorUrl}
+        aria-invalid={addForm.error}
       />
       <input
         class="column__input"
-        bind:value={name}
+        bind:value={addForm.name}
         placeholder={strings.feedName}
         aria-label={strings.feedName}
       />
       <button class="column__submit" type="submit">{strings.add}</button>
-      {#if errorMessage}
-        <p class="column__error">{errorMessage}</p>
+      {#if addForm.errorMessage}
+        <p class="column__error">{addForm.errorMessage}</p>
       {/if}
     </form>
   {/snippet}

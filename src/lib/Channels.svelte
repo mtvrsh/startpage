@@ -3,6 +3,7 @@
   import { Channels, channels, channelStates } from '../share/channels'
   import { config } from '../share/config'
   import { app } from './state/app.svelte'
+  import { createAddForm, type AddFormFields } from './state/add-form.svelte'
   import ChannelsFilter from './ChannelsFilter.svelte'
   import ChannelsSync from './ChannelsSync.svelte'
   import { isSafeProtocolName, safeHref } from '../util/scheme'
@@ -11,9 +12,12 @@
   import Image from './Image.svelte'
 
   let adding = $state(false)
-  let url = $state('')
-  let error = $state(false)
-  let errorMessage = $state('')
+  let addForm = $state<AddFormFields>({ url: '', name: '', error: false, errorMessage: '' })
+  let submit = createAddForm(
+    addForm,
+    (url) => Channels.add(url),
+    () => (adding = false),
+  )
 
   let selected = $derived($channels.get(app.filter))
 
@@ -28,33 +32,6 @@
       .slice(0, $config.feedLimit),
   )
 
-  let submit = (event: SubmitEvent) => {
-    event.preventDefault()
-
-    error = false
-    errorMessage = ''
-
-    if (!url.trim()) {
-      error = true
-      return
-    }
-
-    Channels.add(url.trim())
-      .then(() => {
-        url = ''
-        adding = false
-      })
-      .catch((reason) => {
-        error = true
-        errorMessage =
-          typeof reason === 'string'
-            ? reason
-            : reason instanceof Error
-              ? reason.message
-              : String(reason)
-      })
-  }
-
   Channels.refetch()
 </script>
 
@@ -68,15 +45,15 @@
     <form onsubmit={submit}>
       <input
         class="column__input"
-        class:error
-        bind:value={url}
+        class:error={addForm.error}
+        bind:value={addForm.url}
         placeholder={strings.youtubeChannelOrPlaylist}
         aria-label={strings.youtubeChannelOrPlaylist}
-        aria-invalid={error}
+        aria-invalid={addForm.error}
       />
       <button class="column__submit" type="submit">{strings.add}</button>
-      {#if errorMessage}
-        <p class="column__error">{errorMessage}</p>
+      {#if addForm.errorMessage}
+        <p class="column__error">{addForm.errorMessage}</p>
       {/if}
     </form>
   {/snippet}
