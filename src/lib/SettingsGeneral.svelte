@@ -151,30 +151,6 @@
 
 <ul class="general">
   <li class="general__group">
-    {@render separator(strings.appearance)}
-
-    <ul class="general__group-list">
-      <li class="general__group-list-item">
-        <InputSelect
-          id="settings-theme-palette"
-          label={strings.themePalette}
-          bind:use={paletteUse}
-          options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
-        />
-      </li>
-
-      <li class="general__group-list-item">
-        <InputSelect
-          id="settings-theme-mode"
-          label={strings.themeMode}
-          bind:use={modeUse}
-          options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
-        />
-      </li>
-    </ul>
-  </li>
-
-  <li class="general__group">
     {@render separator(strings.backend)}
 
     <ul class="general__group-list">
@@ -318,6 +294,30 @@
           id="settings-feed-proxy-url"
           class="general__url-input"
           bind:value={$config.feedProxyUrl}
+        />
+      </li>
+    </ul>
+  </li>
+
+  <li class="general__group">
+    {@render separator(strings.appearance)}
+
+    <ul class="general__group-list">
+      <li class="general__group-list-item">
+        <InputSelect
+          id="settings-theme-palette"
+          label={strings.themePalette}
+          bind:use={paletteUse}
+          options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
+        />
+      </li>
+
+      <li class="general__group-list-item">
+        <InputSelect
+          id="settings-theme-mode"
+          label={strings.themeMode}
+          bind:use={modeUse}
+          options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
         />
       </li>
     </ul>

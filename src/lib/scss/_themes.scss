@@ -88,12 +88,12 @@ $palettes: (
       fg-inactive: #6f6f6f,
       surface: #f2f2f2,
       surface-light: #e8e8e8,
-      // Blue is the theme's interactive/text accent. Its fills use the
-      // contrast-safe ramp steps rather than palette.interactive (#034cff).
-      accent: #3b5cf6,
-      accent-text: #3b5cf6,
-      accent-light: #3250df,
-      on-accent: #ffffff,
+      // The lime `primary` is far too light for small text on white, so its
+      // readable form is a darker mix; the fill keeps the signature color.
+      accent: #dcde8d,
+      accent-text: #676936,
+      accent-light: #676936,
+      on-accent: #171311,
       on-accent-light: #ffffff,
       error: #d92e3c,
       error-text: #b82d35,
@@ -101,16 +101,20 @@ $palettes: (
       visited: #a753ae,
     ),
     dark: (
-      bg: #161616,
+      // The agent UI uses bg-deep as its canvas; keep the same relative steps
+      // by shifting the layer tokens down one level.
+      bg: #080808,
       fg: #f1ece8,
       fg-inactive: #a0a0a0,
-      surface: #242424,
-      surface-light: #2e2e2e,
-      accent: #3b5cf6,
-      accent-text: #7698fd,
-      accent-light: #7698fd,
-      on-accent: #ffffff,
-      on-accent-light: #161616,
+      surface: #161616,
+      surface-light: #242424,
+      // The agent UI's blue accent is the readable choice on this dark canvas;
+      // the lighter ramp step is used for selected/active rows.
+      accent: #7699fe,
+      accent-text: #7699fe,
+      accent-light: #a2bcff,
+      on-accent: #080808,
+      on-accent-light: #080808,
       error: #f17471,
       error-text: #f17471,
       on-error: #161616,

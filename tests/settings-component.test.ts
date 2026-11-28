@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { get } from 'svelte/store'
 import { tick } from 'svelte'
 import SettingsGeneral from '../src/lib/SettingsGeneral.svelte'
+import strings from '../src/share/strings'
 import { config, defaults } from '../src/share/config'
 import Bookmarks, { bookmarks } from '../src/share/bookmarks'
 import { Channels, channels } from '../src/share/channels'
@@ -85,6 +86,35 @@ describe('Number inputs', () => {
     await tick()
     expect(get(config).feedLimit).toBe(defaults.feedLimit)
     expect(input.value).toBe(String(defaults.feedLimit))
+  })
+})
+
+describe('Settings sections', () => {
+  test('shows Appearance after Reader feed', () => {
+    const titles = [...target.querySelectorAll('.general__group-separator-title')].map(
+      (title) => title.textContent,
+    )
+
+    expect(titles.indexOf(strings.appearance)).toBeGreaterThan(titles.indexOf(strings.readerFeed))
+    expect(titles.indexOf(strings.appearance)).toBeLessThan(
+      titles.indexOf(strings.configManagement),
+    )
+  })
+})
+
+describe('Select inputs', () => {
+  test('keeps option order stable when the selection changes', async () => {
+    const paletteSelect = () => target.querySelector<HTMLSelectElement>('#settings-theme-palette')!
+    const values = () => [...paletteSelect().options].map((option) => option.value)
+
+    expect(values()).toEqual(['gruvbox', 'catppuccin', 'opencode'])
+
+    paletteSelect().value = 'opencode'
+    paletteSelect().dispatchEvent(new Event('change', { bubbles: true }))
+    await tick()
+
+    expect(paletteSelect().value).toBe('opencode')
+    expect(values()).toEqual(['gruvbox', 'catppuccin', 'opencode'])
   })
 })
 

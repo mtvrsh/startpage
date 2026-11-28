@@ -8,6 +8,9 @@
       label: target.options[target.selectedIndex].label,
     }
   }
+
+  let hasOption = (value: string) =>
+    options.some((option: { value: string }) => option.value === value)
 </script>
 
 {#snippet option(value: string, label: string)}
@@ -17,14 +20,16 @@
 <label for={id}>{label}</label>
 
 <div class="select" class:disabled>
-  <select onchange={setUse} {id} {disabled}>
-    {@render option(use.value, use.label)}
-
+  <select value={use.value} onchange={setUse} {id} {disabled}>
     {#each options as { value, label }}
-      {#if use.value != value}
-        {@render option(value, label)}
-      {/if}
+      {@render option(value, label)}
     {/each}
+
+    <!-- A value no longer present in `options` still needs to show in the
+         closed control, so append it rather than re-ordering the whole list. -->
+    {#if !hasOption(use.value)}
+      {@render option(use.value, use.label)}
+    {/if}
   </select>
 </div>
 
