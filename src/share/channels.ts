@@ -45,12 +45,8 @@ export class Channels extends LocalStorage {
     channels.subscribe((channelMap) => super.set([...channelMap]))
   }
 
-  static add(url: string, partial = false, reload = false): Promise<void> {
-    try {
-      return this.#fetch(this.#parse(url), partial, reload)
-    } catch (reason) {
-      return Promise.reject(reason)
-    }
+  static async add(url: string, partial = false, reload = false): Promise<void> {
+    return this.#fetch(this.#parseRef(url.trim()), partial, reload)
   }
 
   static #fetch(ref: ChannelRef, partial = false, reload = false): Promise<void> {
@@ -209,48 +205,43 @@ export class Channels extends LocalStorage {
       }
 
     // Missing stored url: parse the map key itself, falling back to the legacy
-    // heuristics for keys #parse cannot understand. Only the kind is trusted
-    // from the parse — the id stays the map key.
-    const parsed = this.#tryParse(fallbackId)
+    // heuristics for keys #parseOptional cannot understand. Only the kind is
+    // trusted from the parse — the id stays the map key.
+    const parsed = this.#parseOptional(fallbackId)
     if (parsed) return { kind: parsed.kind, id: fallbackId }
 
     return { kind: this.#isPlaylist(fallbackId) ? 'playlist' : 'channel', id: fallbackId }
   }
 
   static #isPlaylist(url: string): boolean {
-    try {
-      return this.#parse(url).kind === 'playlist'
-    } catch {
-      // Unrecognised stored URL: fall back to legacy heuristics
-      return url.includes('playlist') || url.includes('list=')
-    }
+    const ref = this.#parseOptional(url)
+    if (ref) return ref.kind === 'playlist'
+
+    // Unrecognised stored URL: fall back to legacy heuristics
+    return url.includes('playlist') || url.includes('list=')
   }
 
-  static #parse(url: string): ChannelRef {
-    const ref = this.#parseRef(url.trim())
-    return ref ?? this.#fail(url)
-  }
-
-  static #tryParse(url: string): ChannelRef | undefined {
+  static #parseOptional(url: string): ChannelRef | undefined {
     try {
-      return this.#parse(url)
+      return this.#parseRef(url.trim())
     } catch {
       return undefined
     }
   }
 
-  static #fail(url: string): never {
-    throw new Error(`No channel or playlist URL found in ${url}`)
-  }
+  static #parseRef(raw: string): ChannelRef {
+    // Lenient callers (#parseOptional) swallow these; `add()` surfaces them.
+    const noUrl = (): never => {
+      throw new Error(`No channel or playlist URL found in ${raw}`)
+    }
 
-  static #parseRef(raw: string): ChannelRef | undefined {
-    if (!raw) return undefined
+    if (!raw) return noUrl()
 
     // Bare ids: 'UC…' channel ids or playlist ids (also legacy 'x=list=…' keys)
     if (!raw.includes('/')) {
       if (raw.includes('=')) {
         const id = raw.split('=').pop()
-        return id ? { kind: 'playlist', id } : undefined
+        return id ? { kind: 'playlist', id } : noUrl()
       }
 
       // 'UC…' channel ids and '@handle' handles are channels; anything else
@@ -268,13 +259,13 @@ export class Channels extends LocalStorage {
     try {
       parsedUrl = new URL(raw)
     } catch {
-      return undefined
+      return noUrl()
     }
 
     // Validate the host before honoring any query parameters: a `list=` on a
     // non-YouTube host must not smuggle a playlist id in.
     const hostname = parsedUrl.hostname.replace(/^(?:www|m)\./i, '')
-    if (!/(^|\.)youtube\.com$/.test(hostname)) return undefined
+    if (!/(^|\.)youtube\.com$/.test(hostname)) return noUrl()
 
     const list = parsedUrl.searchParams.get('list')
     if (list) return { kind: 'playlist', id: list }
@@ -295,11 +286,11 @@ export class Channels extends LocalStorage {
     if (first?.startsWith('@')) return { kind: 'channel', id: first }
 
     if (first === 'channel' || first === 'c' || first === 'user') {
-      if (!second) this.#fail(raw)
+      if (!second) return noUrl()
       return { kind: 'channel', id: second }
     }
 
-    return undefined
+    return noUrl()
   }
 
   static serialize() {
@@ -372,7 +363,7 @@ export class Channels extends LocalStorage {
         videos,
       }
 
-      return [this.#tryParse(key)?.id || key, channel] as [string, Channel]
+      return [this.#parseOptional(key)?.id || key, channel] as [string, Channel]
     })
 
     return new Map(entries)
