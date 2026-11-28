@@ -130,8 +130,6 @@
     searchDelayed()
   }
 
-  let addChannelAndClose = (url: string) => addChannel(url)
-
   let handleGlobalKeybinds = (event: KeyboardEvent) => {
     // A character being typed into a field must not trigger the keybinds
     // (buttons/checkboxes/radios are fine); named keys keep working.
@@ -258,7 +256,7 @@
               <a
                 class="palette__link"
                 href={url}
-                onclick={preventDefault(() => addChannelAndClose(url))}
+                onclick={preventDefault(() => addChannel(url))}
                 bind:this={focus.items[index + 1]}
                 tabindex="-1"
               >

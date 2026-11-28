@@ -5,16 +5,18 @@
   import { app } from './state/app.svelte'
   import FilterDropdown from './FilterDropdown.svelte'
 
-  let items = $derived(
-    [...$channels].sort(Channels.BY_NAME).map(([id, { name, displayName }]) => ({
+  let items = $derived.by(() => {
+    const loadingIds = new Set($status.feed.fetching.now)
+
+    return [...$channels].sort(Channels.BY_NAME).map(([id, { name, displayName }]) => ({
       id,
       label: displayName || name,
       // Refetch progress already tracks per-channel loading globally.
-      loading: $status.feed.fetching.now.includes(id),
+      loading: loadingIds.has(id),
       error: $channelStates.get(id)?.error,
       placeholder: name,
-    })),
-  )
+    }))
+  })
 
   let remove = (id: string) => {
     Channels.remove(id)

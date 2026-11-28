@@ -11,10 +11,6 @@ export class FocusNavigator {
     items[this.index].focus()
   }
 
-  current() {
-    this.at(this.index)
-  }
-
   prev() {
     this.at(this.index - 1)
   }

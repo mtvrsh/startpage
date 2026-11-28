@@ -158,24 +158,22 @@ export class Channels extends LocalStorage {
     const forceReload = reload || !this.#isFeedFresh()
     const tasks: Promise<void>[] = []
 
-    channels.update((channelMap) => {
-      status.update((state) => {
-        state.feed.fetching.now = [...channelMap].map((entry) => entry[0])
-        state.feed.fetching.max = channelMap.size
-        return state
-      })
+    const channelMap = get(channels)
 
-      channelMap.forEach((channel, id) => {
-        tasks.push(
-          this.#fetch(this.#refFor(channel, id), true, forceReload).catch(() => {
-            // Failed channel was already removed from fetching.now in #fetch;
-            // remaining ids keep their in-flight progress
-          }),
-        )
-      })
-
-      return channelMap
+    status.update((state) => {
+      state.feed.fetching.now = [...channelMap.keys()]
+      state.feed.fetching.max = channelMap.size
+      return state
     })
+
+    for (const [id, channel] of channelMap) {
+      tasks.push(
+        this.#fetch(this.#refFor(channel, id), true, forceReload).catch(() => {
+          // Failed channel was already removed from fetching.now in #fetch;
+          // remaining ids keep their in-flight progress
+        }),
+      )
+    }
 
     this.#resetFeedFetchedAt()
 

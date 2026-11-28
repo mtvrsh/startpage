@@ -23,8 +23,8 @@
 
   let feed = $derived(
     Channels.toArray(selected === undefined ? $channels : [app.filter, selected])
-      .sort(Channels.BY_CHANNEL_DISPLAY_NAME)
-      .sort(Channels.BY_UPLOADED)
+      // Stable sort: uploaded desc, then channel display name asc.
+      .sort((a, b) => Channels.BY_UPLOADED(a, b) || Channels.BY_CHANNEL_DISPLAY_NAME(a, b))
       .slice(0, $config.feedLimit),
   )
 

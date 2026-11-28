@@ -59,21 +59,7 @@ export class StartpageBackend implements Backend {
 
     const author = fetchAll ? data.author : feedItems[0].author
 
-    const videos = feedItems.map((video) => {
-      const duration = this.formatDuration(video.duration, video.is_live)
-      const uploaded = this.getUploaded(video)
-      const uploadedDate = getText(video.published)
-      const thumbnailUrl = bestThumbnail(video.thumbnails) || ''
-
-      return {
-        url: `https://youtube.com/watch?v=${video.video_id || video.id}`,
-        title: getText(video.title),
-        thumbnail: thumbnailUrl,
-        duration,
-        uploaded,
-        uploadedDate,
-      }
-    })
+    const videos = this.mapVideos(feedItems, (video) => video.video_id || video.id)
 
     return {
       url: `https://youtube.com/channel/${author?.id || id}`,
@@ -94,21 +80,7 @@ export class StartpageBackend implements Backend {
 
     const author = data.author || feedItems[0].author
 
-    const videos = feedItems.map((video) => {
-      const duration = this.formatDuration(video.duration, video.is_live)
-      const uploaded = this.getUploaded(video)
-      const uploadedDate = getText(video.published)
-      const thumbnailUrl = bestThumbnail(video.thumbnails) || ''
-
-      return {
-        url: `https://youtube.com/watch?v=${video.id}`,
-        title: getText(video.title),
-        thumbnail: thumbnailUrl,
-        duration,
-        uploaded,
-        uploadedDate,
-      }
-    })
+    const videos = this.mapVideos(feedItems, (video) => video.id)
 
     return {
       url: `https://youtube.com/playlist?list=${id}`,
@@ -125,6 +97,24 @@ export class StartpageBackend implements Backend {
       // that entry for the sync button and expired local cache lifetimes.
       cache: reload ? 'reload' : 'default',
       signal: AbortSignal.timeout(get(config).timeoutInSeconds * 1000),
+    })
+  }
+
+  private mapVideos(feedItems: any[], videoId: (video: any) => string) {
+    return feedItems.map((video) => {
+      const duration = this.formatDuration(video.duration, video.is_live)
+      const uploaded = this.getUploaded(video)
+      const uploadedDate = getText(video.published)
+      const thumbnailUrl = bestThumbnail(video.thumbnails) || ''
+
+      return {
+        url: `https://youtube.com/watch?v=${videoId(video)}`,
+        title: getText(video.title),
+        thumbnail: thumbnailUrl,
+        duration,
+        uploaded,
+        uploadedDate,
+      }
     })
   }
 
