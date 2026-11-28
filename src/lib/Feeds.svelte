@@ -35,12 +35,15 @@
 
   let visibleEntries = $derived.by(() => {
     const seen = new Set<string>()
+    // Narrow the entries before sorting: a selected feed only needs its own
+    // items ordered, not every entry from every subscription.
+    const selected =
+      app.feedFilter === strings.allKebabCase
+        ? [...$entries]
+        : $entries.filter((entry) => entry.feedUrl === app.feedFilter)
 
-    return [...$entries]
+    return selected
       .sort((a, b) => b.published - a.published || a.title.localeCompare(b.title))
-      .filter(
-        (entry) => app.feedFilter === strings.allKebabCase || entry.feedUrl === app.feedFilter,
-      )
       .filter((entry) => {
         const key = entry.url || `${entry.feedUrl}\u0000${entry.title}`
         if (seen.has(key)) return false
