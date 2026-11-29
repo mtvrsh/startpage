@@ -7,8 +7,9 @@ feed proxy at `/feed?url=...`.
 ## Self-hosting (wrangler / workerd)
 
 You can run this worker yourself instead of using the deployed instance. Point the
-frontend's `backendUrl` setting (Settings → Piped → Backend URL) and `feedProxyUrl`
-setting (Settings → Reader feed → Feed reader proxy URL) at your instance.
+frontend's `backendUrl` setting (Settings → Backend → Backend URL, with the
+"Startpage API" backend selected) and `feedProxyUrl` setting (Settings → Reader feed →
+Feed reader proxy URL) at your instance.
 
 The Worker applies an approximate per-IP rate limit to every route (`FEED_LIMIT`
 in `wrangler.jsonc`, 120 requests per minute per Cloudflare location). A page load

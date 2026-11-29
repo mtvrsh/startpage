@@ -1,176 +1,79 @@
-# Startpage - Agent Instructions
+# Startpage — Agent Instructions
 
-Local implementation details live in code comments; this file records cross-cutting invariants, commands, and pointers.
+Cross-cutting invariants, commands, and pointers; implementation details live in code comments.
 
-## Project Overview
+## Commands / setup
 
-Lightweight YouTube feed startpage built with Svelte 5 + Vite, using Piped API or YouTube.js backend for fetching channel videos. Deployed to GitHub Pages.
+- Node **26** everywhere (CI pins it). Install both packages: `npm ci` and `npm ci --prefix startpage-api`. The API install is needed for root `vitest` runs too: `tests/worker.test.ts` mocks the resolved `startpage-api/node_modules/youtubei.js/...` path.
+- `npm run dev` (Vite; does **not** serve the built SW or the CSP meta tag, so not every bug shows up here).
+- `npm run build` → `dist/`; verify with `npm run preview`. CI sets `VITE_GIT_COMMIT`; set it yourself for local builds when checking `config.version` or the SW cache name (there is no fallback).
+- `npm run check` = `svelte-check` + `tsc -p tsconfig.node.json`. The latter is `composite` and regenerates the gitignored `src/constants.d.ts`.
+- `npm test` is `vitest` (watch mode in a TTY). Use `npx vitest run` for one-shot runs, `npx vitest run tests/feed.test.ts` for one file, `-t "<name>"` to filter. Worker tests live in root `tests/` too.
+- Formatting: `npx prettier --write .` / `npx prettier --check .`.
+- Definition of done: `npm run check && npx vitest run && npx prettier --check .`
+- `npm run screenshot` regenerates `.github/screenshot.webp` (plus `settings`, `search`, `mobile` variants) in headless Firefox; pass scenario names as args (`npm run screenshot settings search mobile`, default `main`) and keep port 5173 free. Needs `firefox` + `cwebp` on PATH and network access (live URLs in `scripts/screenshot/config.json`). Scrollbars are hidden only by injected CSS, never in the app.
+- `scripts/healthcheck.ts` probes Piped/Invidious manually; Node 26 strips its types natively: `node scripts/healthcheck.ts [--piped|--invidious]`.
+- Generated, do not hand-edit: `src/constants.d.ts`, `vite.config.d.ts`, `startpage-api/worker-configuration.d.ts` (tracked), `dist/`.
+- Do not deploy or push unless asked.
 
-## Commands
+## Layout & entry points
 
-- `npm ci` - Install frontend dependencies (Node 26, matching CI)
-- `npm run dev` - Start dev server
-- `npm run build` - Production build (output: `dist/`)
-- `npm run preview` - Preview production build locally
-- `npm run check` - `svelte-check` for the app, then `tsc -p tsconfig.node.json` for the Vite/constants config (the latter is `composite` and regenerates the gitignored `src/constants.d.ts`)
-- `npx vitest run` - Run the test suite once (CI runs `npm test`, which is `vitest` and starts watch mode in a TTY)
-- `npx vitest run tests/feed.test.ts` - Run one test file; add `-t "<name>"` to filter by test name
-- `npx prettier --write .` - Format the codebase
-- `npx prettier --check .` - Check formatting
-- `npm run screenshot` - Regenerate `.github/screenshot.webp` with headless Firefox. Requires `firefox` and `cwebp` (WebP encoder) on `PATH`. The demo config lives in `scripts/screenshot/config.json` (replace it with a fresh app export to change what is shown); videos, feed entries and thumbnails come from the live URLs in that file (network required). Add scenario names (`settings`, `search`, `mobile`) to generate the matching `.github/screenshot-*.webp` files. The server injects `scripts/screenshot/hide-scrollbars.css` into the built page so scrollbars are hidden in screenshots only, never in the app itself.
+- `src/main.ts` mounts `App.svelte` (navaid router, global subscriptions, SW registration, settings overlay, dock). Base path `/startpage` (`src/constants.ts`).
+- No top nav. `Home.svelte` shows Channels/Bookmarks/Feeds; below `xl` only the selected column plus a bottom tab bar.
+- `Column.svelte` is the shared shell (header + actions + `+` toggle + form slot + scroll body). Shared `.column__*`/`.button` primitives live in `src/app.scss`, their look from `_mixins.scss`.
+- `Dock.svelte`: bottom-right search/settings buttons; `s` opens search, `,` opens settings. `SearchPalette.svelte` is mounted globally in `App.svelte` but renders only when `app.searchOpen`.
+- `FilterDropdown.svelte` is shared by both feed columns: failing items show a red square on the collapsed toggler and their error in the entries area.
+- `specs/` holds verified findings and proposals (UI review with settled decisions, Invidious feasibility/caveats, YouTube title-localization root cause); check there before re-deriving them.
 
-### Healthcheck script
+## State & persistence
 
-`scripts/healthcheck.ts` is a manual maintenance utility for probing Piped and Invidious instances; it is not part of the app or CI. Run it with Node 26, which strips the TypeScript types natively: `node scripts/healthcheck.ts` (both), `--piped`, or `--invidious`. It reads the Piped instance list from `scripts/instances.json`.
+- Stores in `src/share/`: `config`, `status`, `channels`, `bookmarks`, `feeds` (Svelte writables). `src/lib/state/app.svelte.ts` holds `$state` UI flags (`route`, `filter`, `feedFilter`, `searchOpen`).
+- `Config`/`Status`/`Channels`/`Feeds` extend `LocalStorage`: must define `static LS_NAME`, `get()` returns `undefined` on parse error, `saveOnUpdate()` persists every change. `Bookmarks` is the exception — manual `subscribeToLocalStorage()` with Map serialization.
+- `channels`/`feeds` hold `Map`s; `channelStates`, `entries`, `feedStates` are memory-only. Loading comes from `status.feed.fetching.now`, not a per-channel state.
 
-### Definition of done
+## Store validation
 
-Before finishing a change, run:
+- Stored/imported data is untrusted. Each store has one total parser (`parseConfig`, `parseBookmarks`, `Channels.parseStored`, `Feeds.parseStored`, `parseStoredStatus`) that never throws: bad entries are skipped, missing fields default (`src/util/validate.ts`).
+- The same parser powers lenient boot hydration and strict `restore`/import (which reports an `issues` array).
+- A missing/empty channel `url` is valid legacy data — rejecting it deletes channels on boot. `parseConfig` requires integer numbers; `readCount` (`src/share/config.ts`) owns fallback/clamping.
+- `SettingsGeneral.importConfig` validates every section before applying any and rejects a payload with `issues` wholesale; absent sections stay untouched. `buildConfigFile()` (`src/share/config-file.ts`) exports through the same parsers so exports always re-import.
 
-`npm run check && npx vitest run && npx prettier --check .`
+## Routing
 
-### Generated files
+- Routes in `src/routes.ts` (navaid). `/settings` is a modal overlay over a still-mounted `Home`; legacy `/settings/channels` and `/settings/bookmarks` redirect there. Close (button/Escape/configured key/backdrop) returns home; deep links keep the real route.
+- GitHub Pages SPA fallback: `public/404.html` stores the path in localStorage, read by `src/util/github.ts`.
 
-Do not hand-edit generated output:
+## Backend
 
-- `src/constants.d.ts`, `vite.config.d.ts` - emitted by `npm run check` (gitignored)
-- `startpage-api/worker-configuration.d.ts` - generated by `npx wrangler types` (tracked)
-- `dist/` - build output (gitignored)
+- Two sources: Piped (public instances) and `startpage-api` (YouTube.js on a Cloudflare Worker in `startpage-api/`). Before touching the worker read `startpage-api/README.md` (egress/SSRF, `ALLOWED_ORIGINS`, rate budget, deploys) and `startpage-api/AGENTS.md`, then fetch current Workers docs instead of relying on memory.
+- Worker bindings: run `npx wrangler types` inside `startpage-api/` after editing `wrangler.jsonc`. Deploys are manual and tagged with the short commit hash + `-dirty`; `npm run deploy -- --dry-run` checks the tag without uploading (the `--` matters).
+- `src/lib/api/backend.ts`: `Backend` interface + `backends` record keyed by each class's `static name`; `backend` is a derived store. `BACKEND_TYPES`/`InstanceType`/`isInstanceType` live in the leaf `backend-types.ts` to avoid a config cycle; `Record<InstanceType, …>` makes the compiler enforce parity.
+- **Rate budget:** one shared `FEED_LIMIT` in `startpage-api/wrangler.jsonc` throttles every route. A page load fires one request per channel plus one per feed in parallel, deliberately unpaced. `Channels.refetch`/`Feeds.refetch` are single-flight: non-reload callers join the run in flight, `reload: true` is chained after it. Don't add pacing without checking the budget.
+- **Caching:** worker listings carry a private max-age; `StartpageBackend` sends `cache: reload ? 'reload' : 'default'` so sync/expired lifetime bypasses the browser cache. Keep the worker TTL and default `cacheLifetimeInMinutes` in sync; the SW does no runtime caching.
+- **Shorts:** `getPlaylist()`/`getChannel()` pages containing `ShortsLockupView` items (no duration/date) are re-fetched with a continuation token in `startpage-api/src/playlist-continuation.ts` (field 35 / `playlistId`). Mixed pages take the continuation; all-LockupView pages keep one request.
 
-Do not deploy or push unless the user asks.
+Adding a backend:
 
-## Architecture
+1. `src/lib/api/<name>-backend.ts` with `static name = '<name>' as const`.
+2. Add to `BACKEND_TYPES` and register in `backends` (compiler enforces parity).
+3. UI string in `src/share/strings.ts`.
+4. `CASES` + route adapter in `tests/backend-contract.test.ts`.
+5. `backendLabel` entry in `SettingsGeneral.svelte`.
+6. `{#if}` settings block if it needs unique config fields.
 
-### Entry Points
+## UI / SCSS (test-enforced)
 
-- `src/main.ts` - Mounts `App.svelte`
-- `src/App.svelte` - Router (navaid), global state subscriptions, service worker registration, settings overlay, dock
-- `src/config.ts` - App-level config (base path `/startpage`, search delay, etc.)
+- `tests/style-tokens.test.ts` scans component sources: `font-size` must use `$font-size-*`, `line-height` must use `$line-height-*`, no hardcoded colors (`#hex`, `rgb(a)`, `hsl(a)`), and **no `font-weight` in components at all** — global tokens own it.
+- Color tokens name roles: `accent`/`error` are fills, `accent-text`/`error-text` readable labels, `on-accent`/`on-accent-light`/`on-error` fixed contrast foregrounds. Muted text and disabled controls both use `--color-fg-inactive` (single de-emphasis grey; `$inactive-opacity` is only the idle dock fade).
+- Themes: `src/lib/scss/_themes.scss` maps palette/mode pairs (gruvbox, catppuccin, opencode) → `--color-*`, scoped in `app.scss` as `:root[data-palette][data-mode]`; `src/lib/theme.ts` owns the IDs and `applyTheme()` (called before mount in `main.ts`, on config change in `App.svelte`). A new palette needs the SCSS map, `PALETTES`, and strings/labels.
+- Mixins (`_mixins.scss`): `disabled-control`, `active-tint`, `line-clamp`, `input-base`, `button-base`, `button-danger`, `icon-button-danger`, `backdrop-button`, `overlay-panel` (buttons share `button-core`). All text inputs include `input-base`; disabled labels use `disabled-control`, open/selected use `active-tint`; accent buttons use `button-base`, destructive ones `icon-button-danger`.
+- Native controls are replaced, not restyled: `InputNumber` uses `appearance: textfield` plus token-colored buttons; `InputSelect` draws a `::after` chevron with `pointer-events: none`. Keep keyboard arrows and `:focus` rings.
+- SVG default size comes from the global `svg` rule; larger contexts set `--icon-size`. Overlays use `backdrop-button`/`overlay-panel`; motion uses `$transition-duration`. Components `@use 'scss/variables' as *`.
 
-### Layout
+## Cross-cutting invariants
 
-- No top navigation bar. `Home.svelte` shows the three main columns (Channels, Bookmarks, Feeds); below the `xl` breakpoint only the selected column is shown with a bottom tab bar.
-- All three columns use `Column.svelte`: compact header with title + header actions + `+` toggle, an optional collapsible form snippet, and a scrollable body.
-- Shared control primitives (`.column__*`, `.button`) live in `src/app.scss` because they are used across component scopes. Their shared look comes from the `button-base` mixin in `src/lib/scss/_mixins.scss`; component-local accent buttons include the same mixin instead of repeating the recipe, and only pass their own size/padding.
-- `Dock.svelte` is the fixed bottom-right entry point for the floating search palette and settings (mouse/touch access alongside keybinds).
-- `SearchPalette.svelte` renders only when `app.searchOpen` is true; it is mounted globally in `App.svelte`.
-
-### State Management
-
-- **`src/share/config.ts`** - `config` store (writable), `Config` class extends `LocalStorage`
-- **`src/share/status.ts`** - `status` store (writable), `Status` class extends `LocalStorage`
-- **`src/share/channels.ts`** - `channels` store (`Map<string, Channel>`) + memory-only `channelStates` (`{ error }` per channel id from the latest fetch; loading comes from `status.feed.fetching.now`), `Channels` class extends `LocalStorage`
-- **`src/share/bookmarks.ts`** - `bookmarks` store (`Map<string, Bookmark>`), `Bookmarks` class (manual localStorage sync, NOT `LocalStorage`)
-- **`src/share/feeds.ts`** - `feeds` store (`Map<string, Feed>`, Atom/RSS subscriptions persisted as `[url, Feed][]`) + in-memory `entries` and `feedStates` caches, `Feeds` class extends `LocalStorage`
-- **`src/lib/state/app.svelte.ts`** - `$state` app object (`route`, `filter`, `feedFilter`, `searchOpen`)
-
-### LocalStorage Pattern
-
-- Subclasses of `LocalStorage` must define `static LS_NAME = 'name'` (the base throws if it is undefined)
-- `LocalStorage.get()` returns `undefined` on parse error (graceful degradation)
-- `saveOnUpdate()` subscribes store to persist on every change
-- `Bookmarks` uses its own `subscribeToLocalStorage()` with Map serialization
-
-### Store validation
-
-- Stored and imported data is untrusted: every store has one total parser (`parseBookmarks`, `Channels.parseStored`, `Feeds.parseStored`, `parseConfig`, `parseStoredStatus`). It never throws; malformed entries are skipped and missing fields degrade to defaults. `src/util/validate.ts` holds the shared shape helpers.
-- The same parser backs module-scope hydration (lenient: a corrupt array must not brick boot) and `restore`/import (strict: an `issues` array reports what was malformed).
-- A missing or empty channel `url` is valid legacy data - do not reject it (that deletes channels on boot). `Channels.parseStored` explains how `#refFor` resolves the kind from the map key.
-- `SettingsGeneral.importConfig` validates every section before applying any of them and rejects the whole payload when `issues` is non-empty, so a malformed payload never half-applies or reaches a store. Absent sections are left untouched.
-- Numeric config fields in `parseConfig` must be integers; `readCount` in `src/share/config.ts` owns the fallback and clamping rules.
-- `buildConfigFile()` (`src/share/config-file.ts`) builds exports through the same parsers, so an export always re-imports.
-
-### Routing
-
-- Uses `navaid` (client-side router)
-- Routes defined in `src/routes.ts`
-- Settings is a single-page overlay at `/settings` (`Settings.svelte` wrapping `SettingsGeneral`). The old `/settings/channels` and `/settings/bookmarks` URLs redirect to `/settings`.
-- Settings renders as a modal overlay over a still-mounted `Home`; close (button, `Escape`/configured close key, backdrop) navigates home. Deep links still work because the real route is preserved.
-- GitHub Pages SPA fallback: `public/404.html` stores path in localStorage, read by `src/util/github.ts`
-
-### Key Components
-
-- `SearchPalette.svelte` - Floating channel search/add palette, opened by the configurable `s` keybind or the dock; searches via the active backend, adds channel/playlist URLs, closes after adding
-- `Column.svelte` - Shared compact column shell (header, actions, add toggle, form slot, scrolling body)
-- `Channels.svelte` - Video feed column; calls `Channels.refetch()` on mount, inline channel URL add form
-- `FilterDropdown.svelte` - Shared header dropdown used by both feed columns (toggle button, "All" row, rows with inline rename and remove, optional loading/error state square; failing items also put a red square on the collapsed toggler)
-- `ChannelsFilter.svelte` - Thin wrapper passing channels (with fetch errors from `channelStates` and loading from `status.feed.fetching.now`) to `FilterDropdown`
-- `ChannelsSync.svelte` - Header sync button
-- `Bookmarks.svelte` - Bookmarks column grouped by tag, inline add form, inline edit form (name/tag/URL via right-click or long-press), per-entry remove
-- `Feeds.svelte` - Atom/RSS reader column; merges entries from all subscriptions and filters by feed via `FilterDropdown` in the header. Parsing lives in `src/util/feed.ts` (Atom, RSS 2.0, RSS 1.0/RDF); summaries are text-only and hidden unless `feedShowSummary` is enabled. Per-feed loading/error state appears in the dropdown and on the collapsed toggler; selecting a failing feed shows its error in the entries area.
-- `Dock.svelte` - Fixed search/settings buttons (also handles the `,` settings keybind)
-- `Closeable.svelte` - Wrapper for dropdowns/menus, closes on configurable key (default Escape) or click-outside
-
-### Backend (API Strategy)
-
-- Two API sources: **Piped API** (public instances) and **startpage-api** (YouTube.js deployed on Cloudflare Worker in `startpage-api/`)
-- **Worker work:** read `startpage-api/AGENTS.md` before changing the worker; install its dependencies with `npm ci --prefix startpage-api`. Worker tests live in the root `tests/` and run with the root Vitest command.
-- `src/lib/api/backend.ts` - `Backend` interface, `backends` record mapping keys to classes, `backend` derived store
-- Each backend class has `static name = '<name>' as const` - the single source of truth for its identifier
-- `BACKEND_TYPES` / `InstanceType` / `isInstanceType` live in `src/lib/api/backend-types.ts` (a leaf module, avoiding a `config.ts` cycle); `backends` is typed `Record<InstanceType, …>`, so the compiler enforces parity.
-- `SettingsGeneral.svelte` maps `InstanceType` → UI labels via `backendLabel` record
-- **Rate budget:** one shared `FEED_LIMIT` binding in `startpage-api/wrangler.jsonc` throttles every worker route. A page load fires one request per channel plus one per feed in parallel - there is deliberately no client-side pacing. `Channels.refetch`/`Feeds.refetch` are single-flight; non-reload callers join the run in flight and a `reload: true` call is chained after it. Do not add pacing without checking the worker budget.
-- **Browser caching:** worker listings (`/channels`, `/playlists`) carry a private max-age; `StartpageBackend` sends `cache: reload ? 'reload' : 'default'`, so sync or an expired local lifetime bypasses the browser cache. Keep the worker TTL and the default `cacheLifetimeInMinutes` in sync. The SW does not participate: it is precache-only.
-- **Shorts listings:** `getPlaylist()` and `getChannel()` can return `ShortsLockupView` items with no duration/date. When a page contains any, the worker re-fetches it with the continuation token in `startpage-api/src/playlist-continuation.ts` (the `UU` uploads playlist for channels). Token field 35 (`playlistId`) is what makes YouTube return `LockupView` items; mixed pages take the continuation too, pages that only return `LockupView` keep their single request.
-
-Adding a new backend:
-
-1. Create `src/lib/api/<name>-backend.ts` with `class <Name>Backend implements Backend { static name = '<name>' as const }`
-2. Add `'<name>'` to `BACKEND_TYPES` in `src/lib/api/backend-types.ts` and the import + entry to `backends` in `backend.ts` (compile fails if the two disagree)
-3. Add UI label to `src/share/strings.ts`
-4. Add the backend to `tests/backend-contract.test.ts` (`CASES` plus its route adapter) so the shared contract suite covers it
-5. Add label entry in `SettingsGeneral.svelte` `backendLabel` map
-6. If it needs unique config fields, add an `{#if}` block in the settings template
-
-### SCSS
-
-- Variables: `src/lib/scss/_variables.scss` (gaps, z-index, typography scale, etc.)
-- Every `font-size` comes from the `$font-size-*` scale in `_variables.scss` (one name per value); do not hardcode sizes.
-- Line heights come from the `$line-height-*` scale (`body` for controls, `clamp` for multi-line titles, `icon` for glyphs); `tests/style-tokens.test.ts` guards component styles.
-- SVG icons have one default size from the global `svg` rule; contexts needing a larger icon set `--icon-size` instead of relying on an inherited line-height.
-- Muted text and disabled controls both use `--color-fg-inactive` — the single de-emphasis grey. `$inactive-opacity` is only for the idle dock fade. Do not add another greying-out mechanism or an unused color token.
-- Color tokens name roles, not palette steps: `accent`/`error` are fills (ramp 0), `accent-text`/`error-text` are readable labels (ramp 1), and `on-accent`/`on-accent-light`/`on-error` are fixed contrast foregrounds for those fills. Do not map an `on-*` token to the theme foreground or text to a fill token.
-- Themes: `src/lib/scss/_themes.scss` holds the semantic role values for every palette/mode pair (Gruvbox, Catppuccin, OpenCode oc-2) and the `theme-tokens` mixin that emits the `--color-*` tokens. `src/app.scss` scopes them to `:root[data-palette][data-mode]`; `src/lib/theme.ts` owns the palette/mode identifiers and `applyTheme()` (called from `src/main.ts` before mount and from `App.svelte` on config changes). Adding a palette requires an entry in the SCSS map, `PALETTES`, and labels in `strings.ts`/`SettingsGeneral.svelte`.
-- Breakpoints: `src/lib/scss/_breakpoints.scss`
-- Mixins: `src/lib/scss/_mixins.scss` (`disabled-control`, `active-tint`, `line-clamp`, `input-base`, `button-base`, `button-danger`, `icon-button-danger`, `backdrop-button`, `overlay-panel`; the button variants share `button-core`)
-- All text-entry controls include `input-base` (`_mixins.scss`), which owns the disabled color/cursor, the shared line height and `appearance: none`; contexts only add sizing and error variants. Disabled labels use `disabled-control`; open/selected controls use `active-tint`.
-- Native number spinners and select arrows are replaced, not restyled: `InputNumber` uses `appearance: textfield` in Firefox (plus WebKit spin-button suppression) with token-colored buttons, and `InputSelect` draws a `::after` chevron with `pointer-events: none` so the native dropdown still opens. Keyboard arrows and `:focus` rings stay on the composed control.
-- Overlay chrome comes from `backdrop-button` / `overlay-panel`; UI motion uses `$transition-duration` from `_variables.scss`.
-- Accent buttons use `button-base`; destructive buttons (row delete, settings close) use `icon-button-danger` so the red hover and × geometry have one source.
-- Components use `@use 'scss/variables' as *;` (Vite resolves via `src/lib/scss/`)
-- Global layout/control primitives live in `src/app.scss` (`Column` chrome form controls, `.button`)
-
-## Important Conventions & Quirks
-
-### Inline editing
-
-- Editable labels use the `editGesture` action (`src/lib/gestures.ts`): right-click on desktop or long-press on touch; a plain click keeps its primary action.
-- Single-field renames use the `inlineRename` action (`src/lib/inline-rename.ts`): Enter/blur saves, Escape cancels.
-- Bookmarks edit name, tag, and URL inline; URL changes go through `Bookmarks.replace()`.
-
-### Content Security Policy
-
-- `vite.config.js` `csp()` injects a strict `<meta http-equiv="Content-Security-Policy">` at build time (GitHub Pages cannot set response headers). See `csp()` for the exact policy; it is `'self'` by default, with `https:` allowed for images and connections.
-- **Invariant:** no inline `<script>`/`<style>` or `style="..."` in markup, no external fonts/CDNs, and no new origins. `img-src`/`connect-src` allow `https:` deliberately (thumbnails and the API); everything else is `'self'`. Svelte's `style:` directive sets styles through CSSOM and is fine.
-- The plugin is `apply: 'build'`, so `vite dev` will not catch a violation. Verify with `npm run build && npm run preview`.
-
-### Service Worker
-
-- `src/sw.js` - built by Vite from `vite.config.js` `build.rollupOptions.input` (the `sw` entry) and `output.entryFileNames` (SW stays at `sw.js`, other entries go to `assets/[name].js`) to keep scope at `/startpage/sw.js`. Registered via `src/lib/service-worker.ts` (called from `src/App.svelte`) behind the `import.meta.env.PROD` guard, because `vite dev` does not serve the bundled SW. Do not move the SW under `assets/`. The client reloads once on `controllerchange` when an updated worker claims the page, so a deploy is visible on the load that detects it; the first install is ignored so a first visit does not reload.
-- `vite.config.js` output names are **intentionally without `[hash]`**: the `install` precache list in `src/sw.js` hard-codes those filenames. **Invariant:** re-enabling hashing or adding chunks requires updating that manifest (or switching to a generated manifest).
-- `VERSION` in `src/sw.js` comes from `VITE_GIT_COMMIT` with no fallback and must be set at build (the `Build project` step in `.github/workflows/deploy.yml`).
-- **Cache namespacing:** Cache Storage is per-origin and GitHub Pages project sites share `<user>.github.io`, so `CACHE = 'startpage-' + VERSION` and activation deletes only keys with `CACHE_PREFIX`. **Invariant:** never delete origin-wide, and keep the prefix constant for this app.
-- The SW is **precache-only**: the `fetch` handler only serves install-time entries and never caches network responses. Runtime/API caching is the browser HTTP cache's job; adding runtime caching here would defeat `reload` unless it explicitly checks `request.cache`.
-
-### Atom/RSS reader (CORS)
-
-- `feedProxyUrl` in `src/share/config.ts` defaults to the `startpage-api` worker. Requests become `<feedProxyUrl>/feed?url=<encoded feed URL>`; an empty value means direct `fetch`, which only works for feeds that send `Access-Control-Allow-Origin` (many blogs do not).
-- `startpage-api/src/feed-proxy.ts` implements `GET /feed?url=`. It returns raw XML so the frontend remains the only parser, allows only XML feed content types, and is SSRF-hardened: it blocks local/private hosts and every redirect target. See the file for size, timeout, and redirect limits.
-- Feed metadata is persisted; parsed entries are memory-only and re-fetched per `cacheLifetimeInMinutes` (`reload` bypasses it). Entries across feeds are deduped by URL and capped by `readerLimit`.
-- Feed summaries are stripped to plain text deliberately - do not switch to `{@html}` without a sanitizer.
-
-### Testing
-
-- Test files in `tests/`
-- Tests import from `../src/` paths
-- `tests/style-tokens.test.ts` reads component sources as raw strings and enforces the SCSS token rules above; keep component styles token-only.
+- **CSP:** `vite.config.js` `csp()` injects a strict meta tag at build only. No inline `<script>`/`<style>`, no `style="..."` (Svelte's `style:` is fine — CSSOM), no external fonts/CDNs, no new origins. `img-src`/`connect-src` allow `https:` for thumbnails/API; everything else `'self'`. Dev won't catch violations — verify with `npm run build && npm run preview`.
+- **Service worker:** `src/sw.js` is a second Vite entry kept at `/startpage/sw.js` (never move under `assets/`); registered behind `import.meta.env.PROD`. Output filenames are intentionally unhashed because the install precache list hardcodes them. `VERSION = VITE_GIT_COMMIT` (no fallback; CI sets it at build) and `CACHE = 'startpage-' + VERSION`; activation deletes only `CACHE_PREFIX` keys (shared origin with other GitHub Pages sites — never clear origin-wide). Precache-only: runtime/API caching is the browser HTTP cache's job, so `reload` works. The client reloads once on `controllerchange` (first install ignored).
+- **Keybinds:** `isKeybindKey`/`isTypedCharacter` (`src/util/keyboard.ts`) suppress configured plain-character keys inside inputs, textareas, and contenteditable; named keys and modifier combos are never suppressed. So a plain-character `close` key won't fire from a field, and Escape is _not_ a universal fallback once `close` is remapped.
+- **Inline editing:** `editGesture` (`src/lib/gestures.ts`) = right-click on desktop / long-press on touch; a plain click keeps the primary action. `inlineRename` (`src/lib/inline-rename.ts`) saves on Enter/blur, cancels on Escape. Bookmark URL edits go through `Bookmarks.replace()`.
+- **Feed reader (CORS):** `feedProxyUrl` defaults to the worker; requests are `<feedProxyUrl>/feed?url=<encoded>`; an empty value means direct `fetch` (only works for CORS-enabled feeds). `startpage-api/src/feed-proxy.ts` returns raw XML, allows only XML content types, and is SSRF-hardened (blocks private hosts and every redirect target). Feed metadata persists but entries are memory-only, re-fetched per `cacheLifetimeInMinutes` (`reload` bypasses), merged across subscriptions, deduped by URL, and capped by `readerLimit`. Summaries are text-only and off by default (`feedShowSummary`) — never switch to `{@html}` without a sanitizer.
