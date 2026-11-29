@@ -99,7 +99,7 @@ Do not deploy or push unless the user asks.
 - `Bookmarks.svelte` - Bookmarks column grouped by tag, inline add form, inline edit form (name/tag/URL via right-click or long-press), per-entry remove
 - `Feeds.svelte` - Atom/RSS reader column; merges entries from all subscriptions and filters by feed via `FilterDropdown` in the header. Parsing lives in `src/util/feed.ts` (Atom, RSS 2.0, RSS 1.0/RDF); summaries are text-only and hidden unless `feedShowSummary` is enabled. Per-feed loading/error state appears in the dropdown and on the collapsed toggler; selecting a failing feed shows its error in the entries area.
 - `Dock.svelte` - Fixed search/settings buttons (also handles the `,` settings keybind)
-- `Closeable.svelte` - Wrapper for dropdowns/menus, closes on configurable key (default Escape) or click-outside, has `onClose` callback
+- `Closeable.svelte` - Wrapper for dropdowns/menus, closes on configurable key (default Escape) or click-outside
 
 ### Backend (API Strategy)
 

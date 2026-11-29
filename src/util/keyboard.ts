@@ -21,7 +21,17 @@ export function isTypedCharacter(event: KeyboardEvent): boolean {
   return !['button', 'submit', 'checkbox', 'radio'].includes(type)
 }
 
-/** True when the event presses `key`, except while that character is being typed into a field. */
+/**
+ * True when the event presses `key`, except while that character is being typed into a field.
+ *
+ * A configured plain-character key (e.g. `q`) is deliberately inert inside inputs,
+ * textareas and contenteditable elements so it stays typeable. Consequences when
+ * wiring up close/cancel handlers:
+ * - such a key fires only when focus is outside a text field (e.g. on the panel/row),
+ * - Escape is not a universal fallback: if `close` is remapped to a plain character,
+ *   Escape no longer cancels that surface either, and
+ * - named keys and modifier combos are never suppressed, so they work from anywhere.
+ */
 export function isKeybindKey(event: KeyboardEvent, key: string): boolean {
   return !isTypedCharacter(event) && event.key === key
 }
