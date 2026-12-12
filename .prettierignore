@@ -1,3 +1,4 @@
 startpage-api/worker-configuration.d.ts
 package-lock.json
 dist
+.agents
