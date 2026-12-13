@@ -50,16 +50,19 @@
   // With nothing to filter and "All" already selected, the dropdown would open
   // to an empty (or lone "All") row — a broken-looking box. Disable it.
   let noItems = $derived(items.length === 0 && (allId === undefined || selectedId === allId))
-
-  $effect(() => {
-    if (noItems) isDropdownOpen = false
-  })
+  // Derived, not an effect: the list is hidden and the toggler disabled while
+  // there is nothing to show, without writing state from a render pass.
+  let isDropdownVisible = $derived(isDropdownOpen && !noItems)
 
   // Aggregate signal on the collapsed toggler: the list may never be opened,
   // so failing items are announced even then.
   let failedLabels = $derived(items.filter((item) => item.error).map((item) => item.label))
 
-  let toggleDropdown = () => (isDropdownOpen = !isDropdownOpen)
+  let toggleDropdown = () => {
+    if (noItems) return
+
+    isDropdownOpen = !isDropdownOpen
+  }
 
   let select = (id: string) => {
     onselect(id)
@@ -72,6 +75,10 @@
     // where container.contains() would fail and close the dropdown.
     event.stopPropagation()
     onremove?.(id)
+
+    // Removing the last item leaves no row (and no "All" row) to open later;
+    // close now so the list cannot reappear when an item is added again.
+    if (items.length === 1 && (allId === undefined || selectedId === allId)) isDropdownOpen = false
   }
 
   let startRename = (id: string, value: string) => {
@@ -101,10 +108,10 @@
   <Closeable bind:open={isDropdownOpen}>
     <button
       class="column__action filter__toggler"
-      class:active={isDropdownOpen}
+      class:active={isDropdownVisible}
       type="button"
       disabled={noItems}
-      aria-expanded={isDropdownOpen}
+      aria-expanded={isDropdownVisible}
       onclick={toggleDropdown}
     >
       <span class="filter__name">{selectedLabel}</span>
@@ -118,7 +125,7 @@
       {/if}
     </button>
 
-    {#if isDropdownOpen}
+    {#if isDropdownVisible}
       <ul class="filter__list">
         {#if allId !== undefined && selectedId !== allId}
           <li class="filter__item">
