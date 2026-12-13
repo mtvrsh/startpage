@@ -28,7 +28,8 @@ Cross-cutting invariants, commands, and pointers; implementation details live in
 ## State & persistence
 
 - Stores in `src/share/`: `config`, `status`, `channels`, `bookmarks`, `feeds` (Svelte writables). `src/lib/state/app.svelte.ts` holds `$state` UI flags (`route`, `filter`, `feedFilter`, `searchOpen`).
-- `Config`/`Status`/`Channels`/`Feeds` extend `LocalStorage`: must define `static LS_NAME`, `get()` returns `undefined` on parse error, `saveOnUpdate()` persists every change. `Bookmarks` is the exception — manual `subscribeToLocalStorage()` with Map serialization.
+- Which idiom: shared **app data** is a store in `src/share/` because it needs persistence, `get()` inside plain TS modules, and derived stores (`backend`); transient **UI flags** are `$state` in `src/lib/state/*.svelte.ts`. Don't duplicate a value in both, and update store values immutably (`new Map(...)`, spread objects) — subscribers are notified for objects either way, so in-place mutation hides bugs until someone compares references.
+- `Config`/`Status`/`Channels`/`Feeds` extend `LocalStorage`: must define `static LS_NAME`, `get()` returns `undefined` on parse error, `saveOnUpdate()` persists every change. `Bookmarks` is the exception — manual `subscribeToLocalStorage()` with Map serialization. Persistence is wired once in `src/main.ts`, not from component init.
 - `channels`/`feeds` hold `Map`s; `channelStates`, `entries`, `feedStates` are memory-only. Loading comes from `status.feed.fetching.now`, not a per-channel state.
 
 ## Store validation
