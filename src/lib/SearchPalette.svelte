@@ -258,7 +258,7 @@
         </ul>
       {:else if suggestionsSortedBySubscribers.length}
         <ul class="palette__list">
-          {#each suggestionsSortedBySubscribers.slice(0, global.search.max) as { url, name, thumbnail }, index}
+          {#each suggestionsSortedBySubscribers.slice(0, global.search.max) as { url, name, thumbnail }, index (url)}
             <li>
               <a
                 class="palette__link"

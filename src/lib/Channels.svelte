@@ -60,7 +60,7 @@
 
   {#if feed.length}
     <ul class="feed">
-      {#each feed as video}
+      {#each feed as video (video.url)}
         {@const name = video.channelDisplayName || video.channelName}
         {@const protocol =
           $config.feedProtocolEnabledForVideos && isSafeProtocolName($config.feedProtocolName)
