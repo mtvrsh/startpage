@@ -58,7 +58,7 @@ export class Channels extends LocalStorage {
     )
       .then((channel) => {
         if (partial) this.update(ref.id, { videos: channel.videos })
-        else channels.update((channelMap) => channelMap.set(ref.id, channel))
+        else channels.update((channelMap) => new Map(channelMap).set(ref.id, channel))
 
         // A success clears the previous failure; a channel removed while its
         // request was in flight gets no new state.
@@ -80,13 +80,18 @@ export class Channels extends LocalStorage {
 
   static #clearFetching(id: string) {
     status.update((state) => {
-      state.feed.fetching.now = state.feed.fetching.now.filter(
-        (channelId: string) => channelId != id,
-      )
+      const now = state.feed.fetching.now.filter((channelId: string) => channelId != id)
 
-      if (state.feed.fetching.now.length == 0) state.feed.fetching.max = 0
-
-      return state
+      return {
+        ...state,
+        feed: {
+          ...state.feed,
+          fetching: {
+            now,
+            max: now.length === 0 ? 0 : state.feed.fetching.max,
+          },
+        },
+      }
     })
   }
 
@@ -100,8 +105,9 @@ export class Channels extends LocalStorage {
 
   static remove(id: string) {
     channels.update((channelMap) => {
-      channelMap.delete(id)
-      return channelMap
+      const next = new Map(channelMap)
+      next.delete(id)
+      return next
     })
     channelStates.update((states) => {
       const next = new Map(states)
@@ -111,7 +117,7 @@ export class Channels extends LocalStorage {
   }
 
   static addExisting(id: string, channel: Channel) {
-    channels.update((channelMap) => channelMap.set(id, channel))
+    channels.update((channelMap) => new Map(channelMap).set(id, channel))
   }
 
   static toArray(selected: [string, Channel] | Map<string, Channel>): ChannelVideo[] {
@@ -156,11 +162,13 @@ export class Channels extends LocalStorage {
 
     const channelMap = get(channels)
 
-    status.update((state) => {
-      state.feed.fetching.now = [...channelMap.keys()]
-      state.feed.fetching.max = channelMap.size
-      return state
-    })
+    status.update((state) => ({
+      ...state,
+      feed: {
+        ...state.feed,
+        fetching: { now: [...channelMap.keys()], max: channelMap.size },
+      },
+    }))
 
     for (const [id, channel] of channelMap) {
       tasks.push(
@@ -189,10 +197,7 @@ export class Channels extends LocalStorage {
   }
 
   static #resetFeedFetchedAt() {
-    status.update((state) => {
-      state.feed.fetchedAt = Date.now()
-      return state
-    })
+    status.update((state) => ({ ...state, feed: { ...state.feed, fetchedAt: Date.now() } }))
   }
 
   static #refFor(channel: Channel, fallbackId: string): ChannelRef {

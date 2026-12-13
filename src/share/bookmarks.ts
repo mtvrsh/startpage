@@ -93,7 +93,7 @@ export default class Bookmarks {
   static LS_CACHE = 'bookmarks'
 
   static set(bookmark: Bookmark) {
-    bookmarks.update((v) => v.set(bookmark.url, bookmark))
+    bookmarks.update((v) => new Map(v).set(bookmark.url, bookmark))
   }
 
   static update(url: URL, partial: Partial<Bookmark>) {
@@ -130,8 +130,9 @@ export default class Bookmarks {
 
   static delete(url: URL) {
     bookmarks.update((v) => {
-      v.delete(url)
-      return v
+      const next = new Map(v)
+      next.delete(url)
+      return next
     })
   }
 
