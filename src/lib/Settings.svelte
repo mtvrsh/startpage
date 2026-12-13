@@ -8,9 +8,18 @@
   // Focus the close button as the overlay opens so keyboard users land inside
   // the dialog (Escape/backdrop still close it).
   let focusOnMount = (node: HTMLButtonElement) => node.focus()
+
+  // Restore the element that opened the overlay when it closes. The root
+  // element mounts before its children, so this captures the trigger before
+  // the close button takes focus.
+  let keepFocus = () => {
+    const previousFocus = document.activeElement as HTMLElement | null
+
+    return () => previousFocus?.focus?.()
+  }
 </script>
 
-<div class="settings">
+<div class="settings" {@attach keepFocus}>
   <header class="settings__header">
     <h1 class="settings__title">{strings.settings}</h1>
 

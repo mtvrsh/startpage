@@ -59,9 +59,6 @@
 
   let closeSettings = () => (app.route.path = strings.paths.home)
 
-  let previousFocus: HTMLElement | null = null
-  let wasSettings = false
-
   // Primitive deriveds: unrelated config edits must not re-run the effect
   // below, which also samples token colors and forces a style recalculation.
   let themePalette = $derived($userConfig.themePalette)
@@ -72,14 +69,6 @@
     // it must re-run (after applying the new theme) when settings change one.
     applyTheme(themePalette, themeMode)
 
-    if (isSettings && !wasSettings) previousFocus = document.activeElement as HTMLElement | null
-
-    if (!isSettings && wasSettings) previousFocus?.focus?.()
-
-    wasSettings = isSettings
-
-    document.body.style.overflow = modalOpen ? 'hidden' : ''
-
     // Extensions that read <meta name="theme-color"> re-sample on user events
     // and on changes to this tag, so update it when an overlay opens or closes.
     const meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -87,6 +76,10 @@
       meta.content = getComputedStyle(document.documentElement)
         .getPropertyValue(modalOpen ? '--theme-color-overlay' : '--color-bg')
         .trim()
+  })
+
+  $effect(() => {
+    document.body.style.overflow = modalOpen ? 'hidden' : ''
   })
 
   let handleGlobalKeydown = (event: KeyboardEvent) => {
