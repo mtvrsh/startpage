@@ -27,8 +27,7 @@
 </script>
 
 <aside
-  class="progress-bar"
-  class:animate={width}
+  class={['progress-bar', { animate: width }]}
   style:width
   ontransitionend={resetMaxIfFetchingIsDone}
   role="progressbar"

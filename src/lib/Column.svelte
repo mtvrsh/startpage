@@ -55,14 +55,15 @@
       {#if form}
         <button
           bind:this={addButton}
-          class="column__action column__add"
-          class:active={adding}
+          class={['column__action column__add', { active: adding }]}
           type="button"
           title={addTitle}
           aria-label={addTitle}
           aria-expanded={adding}
-          onclick={() => (adding = !adding)}>{adding ? '−' : '+'}</button
+          onclick={() => (adding = !adding)}
         >
+          {adding ? '−' : '+'}
+        </button>
       {/if}
     </div>
   </header>

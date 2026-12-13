@@ -42,8 +42,7 @@
   {#snippet form()}
     <form onsubmit={submit}>
       <input
-        class="column__input"
-        class:error={addForm.error}
+        class={['column__input', { error: addForm.error }]}
         bind:value={addForm.url}
         placeholder={strings.youtubeChannelOrPlaylist}
         aria-label={strings.youtubeChannelOrPlaylist}
@@ -73,8 +72,7 @@
 
         <li class="feed__item">
           <a
-            class="feed__item-thumbnail"
-            class:themed={$config.feedThumbnailThemed}
+            class={['feed__item-thumbnail', { themed: $config.feedThumbnailThemed }]}
             href={thumbnailHref}
             tabindex="-1"
           >

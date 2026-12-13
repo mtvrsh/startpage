@@ -39,7 +39,7 @@
 
 <label for={id}>{label}</label>
 
-<div class="select" class:disabled>
+<div class={['select', { disabled }]}>
   <select
     value={use.value}
     onchange={(event) => {

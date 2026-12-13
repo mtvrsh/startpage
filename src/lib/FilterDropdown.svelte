@@ -107,8 +107,7 @@
 <div class="filter">
   <Closeable bind:open={isDropdownOpen}>
     <button
-      class="column__action filter__toggler"
-      class:active={isDropdownVisible}
+      class={['column__action filter__toggler', { active: isDropdownVisible }]}
       type="button"
       disabled={noItems}
       aria-expanded={isDropdownVisible}
@@ -136,15 +135,14 @@
         {/if}
 
         {#each items as item (item.id)}
-          <li class="filter__item" class:active={selectedId === item.id}>
+          <li class={['filter__item', { active: selectedId === item.id }]}>
             <!-- The select button stays mounted while renaming: it holds the
                  row's width, so swapping it for the editor would resize the
                  whole dropdown to the input's intrinsic width. The editor
                  overlays it instead. -->
             <span class="filter__label">
               <button
-                class="filter__select"
-                class:hidden={renamingId === item.id}
+                class={['filter__select', { hidden: renamingId === item.id }]}
                 type="button"
                 title={renameHint ? `${item.label} - ${renameHint}` : item.label}
                 onclick={() => select(item.id)}
@@ -172,8 +170,7 @@
 
             {#if item.loading || item.error}
               <span
-                class="filter__state"
-                class:filter__state--error={item.error}
+                class={['filter__state', { 'filter__state--error': item.error }]}
                 role="img"
                 aria-label={item.error || strings.loading}
                 title={item.error}

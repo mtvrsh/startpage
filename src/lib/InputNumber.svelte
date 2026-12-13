@@ -87,7 +87,7 @@
 </script>
 
 <label for={id}>{label}</label>
-<div class="input-number" class:disabled>
+<div class={['input-number', { disabled }]}>
   <input
     bind:this={input}
     type="number"

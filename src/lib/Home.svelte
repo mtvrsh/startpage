@@ -11,13 +11,13 @@
 
 <main class="home">
   <div class="home__content">
-    <div class="home__content-item" class:show={focused == 0}>
+    <div class={['home__content-item', { show: focused == 0 }]}>
       <Channels />
     </div>
-    <div class="home__content-item" class:show={focused == 1}>
+    <div class={['home__content-item', { show: focused == 1 }]}>
       <Bookmarks />
     </div>
-    <div class="home__content-item" class:show={focused == 2}>
+    <div class={['home__content-item', { show: focused == 2 }]}>
       <Feeds />
     </div>
   </div>
@@ -25,12 +25,13 @@
   <nav class="home__navigation">
     {#each tabs as tab, i}
       <button
-        class="home__navigation-button"
-        class:active={focused == i}
+        class={['home__navigation-button', { active: focused == i }]}
         type="button"
         aria-current={focused == i ? 'true' : undefined}
-        onclick={() => (focused = i)}>{tab}</button
+        onclick={() => (focused = i)}
       >
+        {tab}
+      </button>
     {/each}
   </nav>
 </main>

@@ -2,7 +2,7 @@
   let { message, error = false }: { message: string; error?: boolean } = $props()
 </script>
 
-<p class="message" class:error>
+<p class={['message', { error }]}>
   {message}
 </p>
 

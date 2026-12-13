@@ -121,24 +121,21 @@
   {#snippet form()}
     <form onsubmit={submit}>
       <input
-        class="column__input"
-        class:error={errorName}
+        class={['column__input', { error: errorName }]}
         bind:value={name}
         placeholder={strings.name}
         aria-label={strings.name}
         aria-invalid={errorName}
       />
       <input
-        class="column__input"
-        class:error={errorTag}
+        class={['column__input', { error: errorTag }]}
         bind:value={tag}
         placeholder={strings.tag}
         aria-label={strings.tag}
         aria-invalid={errorTag}
       />
       <input
-        class="column__input"
-        class:error={errorUrl}
+        class={['column__input', { error: errorUrl }]}
         bind:value={url}
         placeholder={strings.url}
         aria-label={strings.url}
@@ -157,7 +154,7 @@
           <ul class="bookmarks__items">
             {#each items as bookmark (bookmark.url)}
               {@const href = safeHref(absoluteBookmarkUrl(bookmark.url))}
-              <li class="bookmarks__item" class:editing={editingUrl === bookmark.url}>
+              <li class={['bookmarks__item', { editing: editingUrl === bookmark.url }]}>
                 {#if editingUrl === bookmark.url}
                   <form
                     class="bookmarks__edit"
@@ -165,8 +162,7 @@
                     onsubmit={saveEdit}
                   >
                     <input
-                      class="column__input"
-                      class:error={!!editError}
+                      class={['column__input', { error: !!editError }]}
                       bind:this={editNameInput}
                       bind:value={editName}
                       oninput={clearEditError}
@@ -176,8 +172,7 @@
                       aria-invalid={!!editError}
                     />
                     <input
-                      class="column__input"
-                      class:error={!!editError}
+                      class={['column__input', { error: !!editError }]}
                       bind:value={editTag}
                       oninput={clearEditError}
                       onkeydown={handleEditKeydown}
@@ -186,8 +181,7 @@
                       aria-invalid={!!editError}
                     />
                     <input
-                      class="column__input"
-                      class:error={!!editError}
+                      class={['column__input', { error: !!editError }]}
                       bind:value={editUrl}
                       oninput={clearEditError}
                       onkeydown={handleEditKeydown}

@@ -29,8 +29,7 @@
 </script>
 
 <img
-  class="image"
-  class:hidden={!ok}
+  class={['image', { hidden: !ok }]}
   onload={() => (ok = true)}
   onerror={() => (ok = false)}
   {src}

@@ -85,8 +85,7 @@
   {#snippet form()}
     <form onsubmit={submit}>
       <input
-        class="column__input"
-        class:error={addForm.error}
+        class={['column__input', { error: addForm.error }]}
         bind:value={addForm.url}
         placeholder={strings.feedUrl}
         aria-label={strings.feedUrl}

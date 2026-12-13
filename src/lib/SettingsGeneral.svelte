@@ -234,8 +234,7 @@
 
       <li>
         <label
-          class="general__group-list-item"
-          class:disabled={!$config.feedProtocolEnabledForVideos}
+          class={['general__group-list-item', { disabled: !$config.feedProtocolEnabledForVideos }]}
         >
           {strings.useInTitles}
           <ToggleSwitch
@@ -247,8 +246,7 @@
 
       <li>
         <label
-          class="general__group-list-item"
-          class:disabled={!$config.feedProtocolEnabledForVideos}
+          class={['general__group-list-item', { disabled: !$config.feedProtocolEnabledForVideos }]}
         >
           {strings.customProtocolName}
           <Text
