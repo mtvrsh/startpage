@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
   import strings from '../share/strings'
   import Image from './icons/Image.svelte'
   import Spinner from './icons/Spinner.svelte'
@@ -7,19 +6,19 @@
   let { src, alt, ...args } = $props()
 
   let ok: boolean | undefined = $state(undefined)
-  // A separate flag (instead of comparing against a `pv` initialized to '')
-  // makes the first run apply the initial state even when src is empty/unset.
-  let pv: string | undefined
-  let initialized = false
+  // Sentinel so the first run applies the initial state even when src is
+  // empty/unset (`undefined` is a legitimate src value). A plain local, not
+  // `$state`: it only records what this effect last saw.
+  const UNSET = Symbol()
+  let previousSrc: string | undefined | typeof UNSET = UNSET
 
   $effect(() => {
     // Skip reset loading state when src changes but has the same value.
     // Svelte doesn't update the image attribute in that case.
     // Avoids an endless animation screen.
-    if (initialized && src === untrack(() => pv)) return
-    initialized = true
+    if (previousSrc === src) return
 
-    pv = src
+    previousSrc = src
     // An empty/blank/missing src never fires load/error in browsers, so
     // treating it as "still loading" would leave the spinner up forever.
     // Show the fallback instead.
