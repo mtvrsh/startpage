@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { tick } from 'svelte'
   import global from '../config'
   import strings from '../share/strings'
   import { Channels } from '../share/channels'
@@ -22,8 +21,6 @@
   // The query the latest response belongs to; keeps "no results" from showing
   // while a debounced search for the current query is still in flight.
   let completedQuery = $state('')
-  let previousFocus: HTMLElement | null = null
-  let wasOpen = false
   let timeout = 0
   // Identifies the latest search, so a superseded request (e.g. Enter while the
   // debounced search is still in flight) cannot overwrite its outcome.
@@ -180,29 +177,29 @@
     }
   }
 
-  $effect(() => {
-    if (app.searchOpen && !wasOpen) {
-      previousFocus = document.activeElement as HTMLElement | null
-      query = ''
-      errorMessage = ''
-      clearSuggestions()
-      focus.index = 0
-      tick().then(() => focus.items[0]?.focus())
-    }
+  // The palette panel exists only while open, so mounting it starts a fresh
+  // session: stale query/results cannot leak in from the previous one. Restoring
+  // focus in the cleanup covers every close path (keybind, backdrop, add).
+  let startSession = () => {
+    const previousFocus = document.activeElement as HTMLElement | null
 
-    if (!app.searchOpen && wasOpen) {
-      previousFocus?.focus?.()
-      previousFocus = null
-    }
+    query = ''
+    errorMessage = ''
+    clearSuggestions()
+    focus.index = 0
 
-    wasOpen = app.searchOpen
-  })
+    return () => previousFocus?.focus?.()
+  }
+
+  let focusOnMount = (node: HTMLInputElement) => {
+    node.focus()
+  }
 </script>
 
 <svelte:document onkeydown={handleGlobalKeybinds} />
 
 {#if app.searchOpen}
-  <div class="palette">
+  <div class="palette" {@attach startSession}>
     <button
       class="palette__backdrop"
       type="button"
@@ -234,6 +231,7 @@
           oninput={handleInput}
           bind:value={query}
           bind:this={focus.items[0]}
+          {@attach focusOnMount}
         />
       </form>
 
