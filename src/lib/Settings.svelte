@@ -3,13 +3,11 @@
   import { app } from './state/app.svelte'
   import SettingsGeneral from './SettingsGeneral.svelte'
 
-  let closeButton: HTMLButtonElement | undefined = $state()
-
   let close = () => (app.route.path = strings.paths.home)
 
-  $effect(() => {
-    closeButton?.focus()
-  })
+  // Focus the close button as the overlay opens so keyboard users land inside
+  // the dialog (Escape/backdrop still close it).
+  let focusOnMount = (node: HTMLButtonElement) => node.focus()
 </script>
 
 <div class="settings">
@@ -21,9 +19,11 @@
       type="button"
       title={strings.close}
       aria-label={strings.close}
-      bind:this={closeButton}
-      onclick={close}>×</button
+      {@attach focusOnMount}
+      onclick={close}
     >
+      ×
+    </button>
   </header>
 
   <div class="settings__list">
