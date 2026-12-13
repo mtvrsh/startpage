@@ -31,8 +31,6 @@
       .sort((a, b) => Channels.BY_UPLOADED(a, b) || Channels.BY_CHANNEL_DISPLAY_NAME(a, b))
       .slice(0, $config.feedLimit),
   )
-
-  Channels.refetch()
 </script>
 
 <Column title={strings.channels} bind:adding addTitle={strings.addChannel}>

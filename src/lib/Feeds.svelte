@@ -16,8 +16,6 @@
     () => (adding = false),
   )
 
-  Feeds.refetch()
-
   const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
   let items = $derived(

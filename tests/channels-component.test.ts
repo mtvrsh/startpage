@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import ChannelsColumn from '../src/lib/Channels.svelte'
 import { Channels } from '../src/share/channels'
 import { config, defaults } from '../src/share/config'
@@ -8,16 +8,6 @@ const VIDEO_URL = 'https://youtube.com/watch?v=vid12345678'
 
 let target: HTMLDivElement
 let cleanup: () => void
-
-beforeEach(() => {
-  // The column refetches on mount; keep that offline and out of the way.
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => {
-      throw new Error('offline')
-    }),
-  )
-})
 
 function mountColumn() {
   const fixture = mountFixture(ChannelsColumn)
@@ -29,7 +19,6 @@ afterEach(() => {
   cleanup()
   Channels.restore([])
   config.set(structuredClone(defaults))
-  vi.unstubAllGlobals()
 })
 
 function titleHref(settings: { videos: boolean; titles: boolean }) {

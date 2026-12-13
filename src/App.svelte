@@ -2,22 +2,15 @@
   import navaid from 'navaid'
   import config from './config'
   import strings from './share/strings'
-  import bookmarks from './share/bookmarks'
   import { app } from './lib/state/app.svelte'
   import { routes } from './routes'
-  import { Channels } from './share/channels'
-  import { Feeds } from './share/feeds'
-  import { Config, config as userConfig } from './share/config'
-  import { Status } from './share/status'
+  import { config as userConfig } from './share/config'
   import { isKeybindKey } from './util/keyboard'
   import { applyTheme } from './lib/theme'
-  import { registerServiceWorker } from './lib/service-worker'
   import Dock from './lib/Dock.svelte'
   import FetchProgress from './lib/FetchProgress.svelte'
   import Home from './lib/Home.svelte'
   import SearchPalette from './lib/SearchPalette.svelte'
-
-  registerServiceWorker()
 
   let main = $state(routes.home)
   let router = navaid(config.base, (uri) => {
@@ -93,12 +86,6 @@
     event.preventDefault()
     closeSettings()
   }
-
-  Status.saveOnUpdate()
-  Config.saveOnUpdate()
-  Channels.saveOnUpdate()
-  Feeds.saveOnUpdate()
-  bookmarks.subscribeToLocalStorage()
 </script>
 
 <svelte:document onkeydown={handleGlobalKeydown} />
