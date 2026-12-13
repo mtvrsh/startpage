@@ -1,5 +1,6 @@
 <script lang="ts">
-  let { checked = $bindable(), disabled = undefined } = $props()
+  let { checked = $bindable(false), disabled = false }: { checked?: boolean; disabled?: boolean } =
+    $props()
 </script>
 
 <div class="toggle-switch">
