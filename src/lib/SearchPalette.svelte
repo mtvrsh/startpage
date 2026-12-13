@@ -15,7 +15,9 @@
   import { getDirectThumbnail } from '../util/youtube'
 
   let focus = new FocusNavigator()
-  let suggestions: SearchChannelsResult[] = $state([])
+  // Replaced wholesale with each response and read through a copied sort, so the
+  // per-item proxies of $state buy nothing here.
+  let suggestions = $state.raw<SearchChannelsResult[]>([])
   let query = $state('')
   let errorMessage = $state('')
   // The query the latest response belongs to; keeps "no results" from showing
