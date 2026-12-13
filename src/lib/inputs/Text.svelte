@@ -1,5 +1,7 @@
 <script lang="ts">
-  let { value = $bindable(), class: className = '', ...args } = $props()
+  import type { HTMLInputAttributes } from 'svelte/elements'
+
+  let { value = $bindable(), class: className = '', ...args }: HTMLInputAttributes = $props()
 </script>
 
 <input class="text {className}" bind:value {...args} />

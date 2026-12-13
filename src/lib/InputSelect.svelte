@@ -1,16 +1,36 @@
-<script lang="ts">
-  let { id, label, use = $bindable(), options, disabled = false, onchange = undefined } = $props()
+<script lang="ts" generics="T extends string">
+  interface SelectOption {
+    value: T
+    label: string
+  }
+
+  let {
+    id,
+    label,
+    use = $bindable(),
+    options,
+    disabled = false,
+    onchange = undefined,
+  }: {
+    id: string
+    label: string
+    use: SelectOption
+    options: SelectOption[]
+    disabled?: boolean
+    onchange?: () => void
+  } = $props()
 
   let setUse = (e: Event) => {
     const target = e.target as HTMLSelectElement
+    const selected = target.options[target.selectedIndex]
+
     use = {
-      value: target.options[target.selectedIndex].value,
-      label: target.options[target.selectedIndex].label,
+      value: selected.value as T,
+      label: selected.label,
     }
   }
 
-  let hasOption = (value: string) =>
-    options.some((option: { value: string }) => option.value === value)
+  let hasOption = (value: string) => options.some((option) => option.value === value)
 </script>
 
 {#snippet option(value: string, label: string)}

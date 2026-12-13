@@ -41,7 +41,9 @@
   })
 
   let title = $derived(
-    main.name ? main.name.replace(/%(\w)+%/g, (arg) => main.args[arg.slice(1, -1)]) : config.name,
+    main.name
+      ? main.name.replace(/%(\w)+%/g, (arg) => String(main.args[arg.slice(1, -1)] ?? ''))
+      : config.name,
   )
 
   let isHome = $derived(main.path === strings.paths.home)
