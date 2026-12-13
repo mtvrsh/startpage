@@ -122,9 +122,9 @@
       <ul class="filter__list">
         {#if allId !== undefined && selectedId !== allId}
           <li class="filter__item">
-            <button class="filter__select" type="button" onclick={() => select(allId)}
-              >{allLabel}</button
-            >
+            <button class="filter__select" type="button" onclick={() => select(allId)}>
+              {allLabel}
+            </button>
           </li>
         {/if}
 
@@ -141,9 +141,13 @@
                 type="button"
                 title={renameHint ? `${item.label} - ${renameHint}` : item.label}
                 onclick={() => select(item.id)}
-                use:editGesture={{ onEdit: () => startRename(item.id, item.label) }}
-                >{item.label}</button
+                {@attach editGesture(
+                  (renamed: FilterItem) => startRename(renamed.id, renamed.label),
+                  item,
+                )}
               >
+                {item.label}
+              </button>
 
               {#if renamingId === item.id}
                 <input
@@ -151,10 +155,10 @@
                   bind:value={renameValue}
                   placeholder={item.placeholder}
                   aria-label={renameLabel}
-                  use:inlineRename={{
+                  {@attach inlineRename({
                     onSave: (value) => commitRename(item.id, value),
                     onCancel: () => cancelRename(item.id),
-                  }}
+                  })}
                 />
               {/if}
             </span>
@@ -175,8 +179,10 @@
                 type="button"
                 title={strings.remove}
                 aria-label={`${strings.remove} ${item.label}`}
-                onclick={(e) => remove(item.id, e)}>×</button
+                onclick={(e) => remove(item.id, e)}
               >
+                ×
+              </button>
             {/if}
           </li>
         {/each}

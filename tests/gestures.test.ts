@@ -1,22 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { editGesture, type EditGestureParams } from '../src/lib/gestures'
+import { editGesture, type EditGestureOptions } from '../src/lib/gestures'
 
 let node: HTMLButtonElement
 let cleanup: (() => void) | undefined
 let edits: number
 
-let setup = (params: Partial<EditGestureParams> = {}) => {
+let setup = (options: EditGestureOptions = {}) => {
   edits = 0
   node = document.createElement('button')
   document.body.append(node)
 
-  let result = editGesture(node, { onEdit: () => edits++, ...params })
-
-  cleanup = () => {
-    if (result && typeof result === 'object') result.destroy?.()
-
-    node.remove()
-  }
+  cleanup = editGesture(() => edits++, undefined, options)(node) ?? undefined
 }
 
 let pointer = (type: string, init: PointerEventInit = {}) =>
@@ -34,6 +28,7 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
   cleanup?.()
   cleanup = undefined
+  node?.remove()
   vi.useRealTimers()
 })
 
@@ -100,7 +95,7 @@ describe('editGesture', () => {
     vi.advanceTimersByTime(500)
     pointer('pointerup', { clientX: 0, clientY: 0 })
 
-    // Starting the edit unmounts the label and destroys the action.
+    // Starting the edit unmounts the label and tears down the attachment.
     cleanup?.()
     cleanup = undefined
 

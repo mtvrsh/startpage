@@ -1,7 +1,7 @@
-import type { Action } from 'svelte/action'
+import type { Attachment } from 'svelte/attachments'
 
-export interface EditGestureParams {
-  onEdit: () => void
+export interface EditGestureOptions {
+  /** Start editing on a normal click instead of only right-click/long-press. */
   clickToEdit?: boolean
 }
 
@@ -13,135 +13,139 @@ const SUPPRESS_CLICK_MS = 500
  * Starts editing on right-click (desktop), long-press (touch), or optionally
  * a normal click. A long-press swallows the click it would otherwise produce,
  * so the label's primary action (filter/open) does not also run.
+ *
+ * `target` is read while attaching, so a renamed label re-arms the gesture with
+ * the current value instead of a stale closure; `onEdit` receives it at gesture
+ * time.
  */
-export const editGesture: Action<HTMLElement, EditGestureParams> = (node, params) => {
-  let options = params
-  let pressStartedAt = 0
-  let startX = 0
-  let startY = 0
-  let pressTimer: ReturnType<typeof setTimeout> | undefined
-  let suppressTimer: ReturnType<typeof setTimeout> | undefined
-  let timerFired = false
-  let editStarted = false
+export function editGesture<T>(
+  onEdit: (target: T) => void,
+  target: T,
+  options: EditGestureOptions = {},
+): Attachment<HTMLElement> {
+  return (node) => {
+    let pressStartedAt = 0
+    let startX = 0
+    let startY = 0
+    let pressTimer: ReturnType<typeof setTimeout> | undefined
+    let suppressTimer: ReturnType<typeof setTimeout> | undefined
+    let timerFired = false
+    let editStarted = false
 
-  let clearPressTimer = () => {
-    if (pressTimer === undefined) return
+    let clearPressTimer = () => {
+      if (pressTimer === undefined) return
 
-    clearTimeout(pressTimer)
-    pressTimer = undefined
-  }
+      clearTimeout(pressTimer)
+      pressTimer = undefined
+    }
 
-  let removeClickSuppressor = () => {
-    window.removeEventListener('click', swallowClick, true)
+    let removeClickSuppressor = () => {
+      window.removeEventListener('click', swallowClick, true)
 
-    if (suppressTimer === undefined) return
+      if (suppressTimer === undefined) return
 
-    clearTimeout(suppressTimer)
-    suppressTimer = undefined
-  }
+      clearTimeout(suppressTimer)
+      suppressTimer = undefined
+    }
 
-  let swallowClick = (event: MouseEvent) => {
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    removeClickSuppressor()
-  }
+    let swallowClick = (event: MouseEvent) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      removeClickSuppressor()
+    }
 
-  let suppressNextClick = () => {
-    window.addEventListener('click', swallowClick, true)
+    let suppressNextClick = () => {
+      window.addEventListener('click', swallowClick, true)
 
-    if (suppressTimer !== undefined) clearTimeout(suppressTimer)
+      if (suppressTimer !== undefined) clearTimeout(suppressTimer)
 
-    suppressTimer = setTimeout(removeClickSuppressor, SUPPRESS_CLICK_MS)
-  }
+      suppressTimer = setTimeout(removeClickSuppressor, SUPPRESS_CLICK_MS)
+    }
 
-  let startEdit = () => {
-    if (editStarted) return
+    let startEdit = () => {
+      if (editStarted) return
 
-    editStarted = true
-    options.onEdit()
-  }
+      editStarted = true
+      onEdit(target)
+    }
 
-  let onPointerDown = (event: PointerEvent) => {
-    editStarted = false
+    let onPointerDown = (event: PointerEvent) => {
+      editStarted = false
 
-    // Mouse presses are handled by contextmenu/click, not long-press.
-    if (event.pointerType === 'mouse') return
+      // Mouse presses are handled by contextmenu/click, not long-press.
+      if (event.pointerType === 'mouse') return
 
-    pressStartedAt = Date.now()
-    startX = event.clientX
-    startY = event.clientY
-    timerFired = false
+      pressStartedAt = Date.now()
+      startX = event.clientX
+      startY = event.clientY
+      timerFired = false
 
-    clearPressTimer()
-    pressTimer = setTimeout(() => {
-      timerFired = true
-      navigator.vibrate?.(10)
-    }, LONG_PRESS_MS)
-  }
+      clearPressTimer()
+      pressTimer = setTimeout(() => {
+        timerFired = true
+        navigator.vibrate?.(10)
+      }, LONG_PRESS_MS)
+    }
 
-  let onPointerMove = (event: PointerEvent) => {
-    if (!pressStartedAt) return
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) <= MOVE_TOLERANCE_PX) return
+    let onPointerMove = (event: PointerEvent) => {
+      if (!pressStartedAt) return
+      if (Math.hypot(event.clientX - startX, event.clientY - startY) <= MOVE_TOLERANCE_PX) return
 
-    clearPressTimer()
-    timerFired = false
-    pressStartedAt = 0
-  }
+      clearPressTimer()
+      timerFired = false
+      pressStartedAt = 0
+    }
 
-  let onPointerUp = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse') return
+    let onPointerUp = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') return
 
-    let isLongPress =
-      timerFired || (!!pressStartedAt && Date.now() - pressStartedAt >= LONG_PRESS_MS)
+      let isLongPress =
+        timerFired || (!!pressStartedAt && Date.now() - pressStartedAt >= LONG_PRESS_MS)
 
-    clearPressTimer()
-    timerFired = false
-    pressStartedAt = 0
+      clearPressTimer()
+      timerFired = false
+      pressStartedAt = 0
 
-    if (!isLongPress || editStarted) return
+      if (!isLongPress || editStarted) return
 
-    // Editing starts on release so focus still counts as a user gesture on iOS.
-    suppressNextClick()
-    startEdit()
-  }
+      // Editing starts on release so focus still counts as a user gesture on iOS.
+      suppressNextClick()
+      startEdit()
+    }
 
-  let onPointerCancel = () => {
-    clearPressTimer()
-    timerFired = false
-    pressStartedAt = 0
-  }
+    let onPointerCancel = () => {
+      clearPressTimer()
+      timerFired = false
+      pressStartedAt = 0
+    }
 
-  let onContextMenu = (event: MouseEvent) => {
-    event.preventDefault()
+    let onContextMenu = (event: MouseEvent) => {
+      event.preventDefault()
 
-    if (editStarted) return
+      if (editStarted) return
 
-    // Touch long-press: wait for pointerup so the label is not unmounted
-    // while the finger is still down. The click suppressor is armed there.
-    if (pressStartedAt) return
+      // Touch long-press: wait for pointerup so the label is not unmounted
+      // while the finger is still down. The click suppressor is armed there.
+      if (pressStartedAt) return
 
-    startEdit()
-  }
+      startEdit()
+    }
 
-  let onClick = (event: MouseEvent) => {
-    if (!options.clickToEdit) return
+    let onClick = (event: MouseEvent) => {
+      if (!options.clickToEdit) return
 
-    event.preventDefault()
-    startEdit()
-  }
+      event.preventDefault()
+      startEdit()
+    }
 
-  node.addEventListener('pointerdown', onPointerDown)
-  node.addEventListener('pointermove', onPointerMove)
-  node.addEventListener('pointerup', onPointerUp)
-  node.addEventListener('pointercancel', onPointerCancel)
-  node.addEventListener('contextmenu', onContextMenu)
-  node.addEventListener('click', onClick)
+    node.addEventListener('pointerdown', onPointerDown)
+    node.addEventListener('pointermove', onPointerMove)
+    node.addEventListener('pointerup', onPointerUp)
+    node.addEventListener('pointercancel', onPointerCancel)
+    node.addEventListener('contextmenu', onContextMenu)
+    node.addEventListener('click', onClick)
 
-  return {
-    update(next: EditGestureParams) {
-      options = next
-    },
-    destroy() {
+    return () => {
       clearPressTimer()
       // Do not remove the click suppressor here: starting an edit unmounts
       // the label, and the trailing long-press click still needs swallowing.
@@ -152,6 +156,6 @@ export const editGesture: Action<HTMLElement, EditGestureParams> = (node, params
       node.removeEventListener('pointercancel', onPointerCancel)
       node.removeEventListener('contextmenu', onContextMenu)
       node.removeEventListener('click', onClick)
-    },
+    }
   }
 }

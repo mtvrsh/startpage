@@ -202,9 +202,9 @@
                       <button class="column__submit bookmarks__edit-save" type="submit">
                         {strings.save}
                       </button>
-                      <button class="bookmarks__edit-cancel" type="button" onclick={cancelEdit}
-                        >{strings.cancel}</button
-                      >
+                      <button class="bookmarks__edit-cancel" type="button" onclick={cancelEdit}>
+                        {strings.cancel}
+                      </button>
                     </div>
                   </form>
                 {:else}
@@ -212,15 +212,19 @@
                     <span
                       class="bookmarks__link bookmarks__link--unsafe"
                       title={`${strings.unsafeScheme} - ${strings.editBookmarkHint}`}
-                      use:editGesture={{ onEdit: () => startEdit(bookmark) }}>{bookmark.name}</span
+                      {@attach editGesture(startEdit, bookmark)}
                     >
+                      {bookmark.name}
+                    </span>
                   {:else}
                     <a
                       class="bookmarks__link"
                       {href}
                       title={`${bookmark.url} - ${strings.editBookmarkHint}`}
-                      use:editGesture={{ onEdit: () => startEdit(bookmark) }}>{bookmark.name}</a
+                      {@attach editGesture(startEdit, bookmark)}
                     >
+                      {bookmark.name}
+                    </a>
                   {/if}
 
                   <button
@@ -228,8 +232,10 @@
                     type="button"
                     title={strings.remove}
                     aria-label={`${strings.remove} ${bookmark.name}`}
-                    onclick={() => remove(bookmark.url)}>×</button
+                    onclick={() => remove(bookmark.url)}
                   >
+                    ×
+                  </button>
                 {/if}
               </li>
             {/each}

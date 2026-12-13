@@ -13,21 +13,17 @@ beforeEach(() => {
   input.value = 'initial'
   document.body.append(input)
 
-  let result = inlineRename(input, {
-    onSave: (value) => saved.push(value),
-    onCancel: () => cancelled++,
-  })
-
-  cleanup = () => {
-    if (result && typeof result === 'object') result.destroy?.()
-
-    input.remove()
-  }
+  cleanup =
+    inlineRename({
+      onSave: (value) => saved.push(value),
+      onCancel: () => cancelled++,
+    })(input) ?? undefined
 })
 
 afterEach(() => {
   cleanup?.()
   cleanup = undefined
+  input.remove()
 })
 
 describe('inlineRename', () => {
