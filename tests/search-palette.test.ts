@@ -162,6 +162,38 @@ describe('SearchPalette feedback', () => {
     expect(target.querySelector('.palette__empty')).toBeNull()
   })
 
+  test('navigates with ArrowDown after reopening', async () => {
+    await openAndType(CHANNEL_URL)
+
+    target
+      .querySelector<HTMLElement>('.palette__panel')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+    await tick()
+    expect(app.searchOpen).toBe(false)
+
+    await openAndType(CHANNEL_URL)
+
+    target
+      .querySelector<HTMLElement>('.palette__panel')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      )
+    await tick()
+
+    expect(document.activeElement).toBe(target.querySelector('.palette__link'))
+
+    target
+      .querySelector<HTMLElement>('.palette__panel')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      )
+    await tick()
+
+    expect(document.activeElement).toBe(target.querySelector('.palette__input'))
+  })
+
   test('does not close while typing a plain-character close key', async () => {
     config.set({
       ...structuredClone(defaults),

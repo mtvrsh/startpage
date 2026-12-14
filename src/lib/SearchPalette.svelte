@@ -37,8 +37,10 @@
   let youTubeUrl = $derived(parseYouTubeUrl(query))
   let isUrl = $derived(!!youTubeUrl)
 
-  let suggestionsSortedBySubscribers = $derived(
-    [...suggestions].sort((channelA, channelB) => channelB.subscribers - channelA.subscribers),
+  let visibleSuggestions = $derived(
+    [...suggestions]
+      .sort((channelA, channelB) => channelB.subscribers - channelA.subscribers)
+      .slice(0, global.search.max),
   )
 
   let showNoResults = $derived(
@@ -50,6 +52,7 @@
   let close = () => {
     if (timeout) clearTimeout(timeout)
     timeout = 0
+    focus.reset()
 
     app.searchOpen = false
   }
@@ -196,6 +199,9 @@
   let focusOnMount = (node: HTMLInputElement) => {
     node.focus()
   }
+
+  // A pending debounced search must not fire after the palette is gone.
+  $effect(() => () => clearTimeout(timeout))
 </script>
 
 <svelte:document onkeydown={handleGlobalKeybinds} />
@@ -258,9 +264,9 @@
             </a>
           </li>
         </ul>
-      {:else if suggestionsSortedBySubscribers.length}
+      {:else if visibleSuggestions.length}
         <ul class="palette__list">
-          {#each suggestionsSortedBySubscribers.slice(0, global.search.max) as { url, name, thumbnail }, index (url)}
+          {#each visibleSuggestions as { url, name, thumbnail }, index (url)}
             <li>
               <a
                 class="palette__link"

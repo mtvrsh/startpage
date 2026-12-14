@@ -18,4 +18,8 @@ export class FocusNavigator {
   next() {
     this.at(this.index + 1)
   }
+
+  reset() {
+    this.items = []
+  }
 }
