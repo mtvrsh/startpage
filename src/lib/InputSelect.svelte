@@ -49,7 +49,7 @@
     {id}
     {disabled}
   >
-    {#each options as { value, label }}
+    {#each options as { value, label } (value)}
       {@render option(value, label)}
     {/each}
 
