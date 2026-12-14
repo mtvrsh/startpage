@@ -12,7 +12,7 @@ $gap-4: 1.25rem;
 // usual 0.75rem so its x-height reads the same across monospace font builds.
 $font-size-body: 0.76rem; // body base, metadata, errors, tags, summaries, empty states
 $font-size-ui: 0.92rem; // titles, headers, settings, search, controls
-$font-size-icon: 1rem; // remove/+/close glyphs
+$font-size-icon: 1rem; // remove/close glyphs and the default SVG icon size
 $font-size-large: 2rem; // thumbnail placeholder
 
 // One line height per context: body/controls, clamped titles, icon glyphs.

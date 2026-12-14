@@ -3,6 +3,8 @@
   import { config } from '../share/config'
   import strings from '../share/strings'
   import { isKeybindKey } from '../util/keyboard'
+  import IconPlus from './icons/Plus.svelte'
+  import IconMinus from './icons/Minus.svelte'
 
   let {
     title,
@@ -35,9 +37,14 @@
   let closeFormIfClickedOutside = (event: MouseEvent) => {
     if (!adding) return
 
-    let target = event.target as Node
+    // Test the dispatch-time path, not `event.target`: opening the form also
+    // swaps the button's icon, which detaches the clicked node before this
+    // window-level handler runs. `contains(event.target)` would then report a
+    // click on the button as outside and close the form again immediately.
+    let path = event.composedPath()
 
-    if (formContainer?.contains(target) || addButton?.contains(target)) return
+    if ((formContainer && path.includes(formContainer)) || (addButton && path.includes(addButton)))
+      return
 
     adding = false
   }
@@ -62,7 +69,7 @@
           aria-expanded={adding}
           onclick={() => (adding = !adding)}
         >
-          {adding ? '−' : '+'}
+          {#if adding}<IconMinus />{:else}<IconPlus />{/if}
         </button>
       {/if}
     </div>
@@ -116,8 +123,8 @@
     &__add {
       width: $icon-button-size;
       padding: 0;
+      align-items: center;
       justify-content: center;
-      font-size: $font-size-icon;
 
       &.active {
         @include active-tint;
