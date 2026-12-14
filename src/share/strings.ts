@@ -81,9 +81,6 @@ export default {
   videoFeed: 'Video feed',
   youtubeChannelOrPlaylist: 'Youtube channel or playlist',
   paths: {
-    // Legacy settings tabs, redirected to settings in App.svelte.
-    bookmarks: '/settings/bookmarks',
-    channels: '/settings/channels',
     home: '/',
     notFound: '/not-found',
     settings: '/settings',

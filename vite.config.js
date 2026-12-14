@@ -24,6 +24,11 @@ export default defineConfig({
   plugins: [svelte(), csp()],
   base: BASE,
   build: {
+    // The bundle is a single chunk with no dynamic imports, so no
+    // <link rel="modulepreload"> is emitted and the polyfill Vite injects by
+    // default (~0.7 kB) can never run its observer. Re-enable if code splitting
+    // is ever introduced (which would also need a new SW precache manifest).
+    modulePreload: { polyfill: false },
     rollupOptions: {
       input: {
         index: './index.html',

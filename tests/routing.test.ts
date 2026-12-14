@@ -50,4 +50,13 @@ describe('App routing', () => {
     expect(location.pathname).toBe('/startpage/settings')
     expect(hasSettings()).toBe(true)
   })
+
+  test('renders the legacy settings tabs as not found', async () => {
+    history.pushState(null, '', '/startpage/settings/channels')
+    await tick()
+
+    expect(location.pathname).toBe('/startpage/settings/channels')
+    expect(hasSettings()).toBe(false)
+    expect(target.textContent).toContain('Page not found')
+  })
 })

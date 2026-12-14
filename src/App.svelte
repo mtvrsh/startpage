@@ -24,10 +24,6 @@
       app.route.path = route.path
     })
 
-  // Legacy settings tabs: channel/bookmark management now lives in the columns.
-  router.on(strings.paths.channels, () => (app.route.path = strings.paths.settings))
-  router.on(strings.paths.bookmarks, () => (app.route.path = strings.paths.settings))
-
   // Render the requested route right away. Listening on the current URL would
   // let the route callbacks overwrite the redirect path stored by `404.html`.
   router.listen(config.base + app.route.path)

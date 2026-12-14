@@ -41,7 +41,7 @@ Cross-cutting invariants, commands, and pointers; implementation details live in
 
 ## Routing
 
-- Routes in `src/routes.ts` (navaid). `/settings` is a modal overlay over a still-mounted `Home`; legacy `/settings/channels` and `/settings/bookmarks` redirect there. Close (button/Escape/configured key/backdrop) returns home; deep links keep the real route.
+- Routes in `src/routes.ts` (navaid). `/settings` is a modal overlay over a still-mounted `Home`; unknown paths render the not-found view. Close (button/Escape/configured key/backdrop) returns home; deep links keep the real route.
 - GitHub Pages SPA fallback: `public/404.html` stores the path in localStorage, read by `src/util/github.ts`.
 
 ## Backend
