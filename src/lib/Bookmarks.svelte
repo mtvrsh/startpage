@@ -22,7 +22,9 @@
   let editTag = $state('')
   let editName = $state('')
   let editError = $state('')
-  let editNameInput = $state<HTMLInputElement>()
+  // Plain let, not $state: only startEdit focuses it, imperatively.
+  // svelte-ignore non_reactive_update
+  let editNameInput: HTMLInputElement | undefined
 
   let groups = $derived(
     [...Map.groupBy([...$bookmarks.values()], (bookmark) => bookmark.tag)].sort(([tagA], [tagB]) =>

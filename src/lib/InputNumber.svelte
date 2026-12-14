@@ -25,7 +25,8 @@
   // writable derived syncs external `value` changes; commit paths normalize
   // `text` explicitly too, since an unchanged `value` would not retrigger it.
   let text = $derived(value == null ? '' : String(value))
-  let input = $state<HTMLInputElement>()
+  // Plain let, not $state: only stepBy below reads it, imperatively.
+  let input: HTMLInputElement | undefined
 
   let clamp = (number: number) => {
     if (typeof min === 'number' && number < min) return min

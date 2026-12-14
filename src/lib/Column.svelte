@@ -22,8 +22,12 @@
     children: Snippet
   } = $props()
 
-  let formContainer = $state<HTMLElement>()
-  let addButton = $state<HTMLButtonElement>()
+  // Plain lets, not $state: only the window click handler below reads
+  // these, so no template or effect needs them to be reactive.
+  // svelte-ignore non_reactive_update
+  let formContainer: HTMLElement | undefined
+  // svelte-ignore non_reactive_update
+  let addButton: HTMLButtonElement | undefined
 
   let closeFormIfPressedCloseKey = (event: KeyboardEvent) => {
     // isKeybindKey keeps a plain-character close key from closing the form
