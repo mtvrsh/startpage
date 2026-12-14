@@ -7,26 +7,26 @@
   let {
     id,
     label,
-    use = $bindable(),
+    selected = $bindable(),
     options,
     disabled = false,
     onchange = undefined,
   }: {
     id: string
     label: string
-    use: SelectOption
+    selected: SelectOption
     options: SelectOption[]
     disabled?: boolean
     onchange?: () => void
   } = $props()
 
-  let setUse = (e: Event) => {
+  let setSelected = (e: Event) => {
     const target = e.target as HTMLSelectElement
-    const selected = target.options[target.selectedIndex]
+    const option = target.options[target.selectedIndex]
 
-    use = {
-      value: selected.value as T,
-      label: selected.label,
+    selected = {
+      value: option.value as T,
+      label: option.label,
     }
   }
 
@@ -41,9 +41,9 @@
 
 <div class={['select', { disabled }]}>
   <select
-    value={use.value}
+    value={selected.value}
     onchange={(event) => {
-      setUse(event)
+      setSelected(event)
       onchange?.()
     }}
     {id}
@@ -55,8 +55,8 @@
 
     <!-- A value no longer present in `options` still needs to show in the
          closed control, so append it rather than re-ordering the whole list. -->
-    {#if !hasOption(use.value)}
-      {@render option(use.value, use.label)}
+    {#if !hasOption(selected.value)}
+      {@render option(selected.value, selected.label)}
     {/if}
   </select>
 </div>

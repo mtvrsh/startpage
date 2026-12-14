@@ -1,8 +1,15 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import { config } from '../share/config'
   import { isKeybindKey } from '../util/keyboard'
 
-  let { children, open = $bindable() } = $props()
+  let {
+    children,
+    open = $bindable(),
+  }: {
+    children: Snippet
+    open: boolean
+  } = $props()
 
   let container: HTMLElement
 

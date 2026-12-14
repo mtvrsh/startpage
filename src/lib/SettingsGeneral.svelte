@@ -150,7 +150,7 @@
         <InputSelect
           id="settings-instance-type"
           label={strings.backendType}
-          bind:use={backendUse}
+          bind:selected={backendUse}
           options={BACKEND_TYPES.map((t) => ({ value: t, label: backendLabel[t] }))}
           onchange={() => Config.update('instanceType', backendUse.value)}
         />
@@ -161,7 +161,7 @@
           <label for="settings-backend-url">{strings.backendUrl}</label>
           <Text
             id="settings-backend-url"
-            class="general__url-input"
+            --input-width="18rem"
             bind:value={() => $config.backendUrl, (v) => Config.update('backendUrl', v)}
           />
         </li>
@@ -170,7 +170,7 @@
           <InputSelect
             id="settings-instance"
             label={strings.instance}
-            bind:use={() => $config.instance, (v) => Config.update('instance', v)}
+            bind:selected={() => $config.instance, (v) => Config.update('instance', v)}
             options={$config.instances}
           />
         </li>
@@ -305,7 +305,7 @@
         <label for="settings-feed-proxy-url">{strings.feedProxyUrl}</label>
         <Text
           id="settings-feed-proxy-url"
-          class="general__url-input"
+          --input-width="18rem"
           bind:value={() => $config.feedProxyUrl, (v) => Config.update('feedProxyUrl', v)}
         />
       </li>
@@ -320,7 +320,7 @@
         <InputSelect
           id="settings-theme-palette"
           label={strings.themePalette}
-          bind:use={paletteUse}
+          bind:selected={paletteUse}
           options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
           onchange={() => Config.update('themePalette', paletteUse.value)}
         />
@@ -330,7 +330,7 @@
         <InputSelect
           id="settings-theme-mode"
           label={strings.themeMode}
-          bind:use={modeUse}
+          bind:selected={modeUse}
           options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
           onchange={() => Config.update('themeMode', modeUse.value)}
         />
@@ -427,11 +427,5 @@
       font-size: $font-size-body;
       color: var(--color-error-text);
     }
-  }
-
-  // The input lives inside Text.svelte, so Svelte's scoped selector cannot
-  // reach it; only these two URL fields get the wider size.
-  :global(.general__url-input) {
-    width: 18rem;
   }
 </style>

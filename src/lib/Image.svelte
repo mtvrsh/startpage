@@ -1,16 +1,17 @@
 <script lang="ts">
+  import type { HTMLImgAttributes } from 'svelte/elements'
   import strings from '../share/strings'
   import Image from './icons/Image.svelte'
   import Spinner from './icons/Spinner.svelte'
 
-  let { src, alt, ...args } = $props()
+  let { src, alt, ...args }: HTMLImgAttributes = $props()
 
   let ok: boolean | undefined = $state(undefined)
   // Sentinel so the first run applies the initial state even when src is
   // empty/unset (`undefined` is a legitimate src value). A plain local, not
   // `$state`: it only records what this effect last saw.
   const UNSET = Symbol()
-  let previousSrc: string | undefined | typeof UNSET = UNSET
+  let previousSrc: string | null | undefined | typeof UNSET = UNSET
 
   $effect(() => {
     // Skip reset loading state when src changes but has the same value.
