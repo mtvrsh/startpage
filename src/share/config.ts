@@ -163,7 +163,16 @@ function readInstances(
     (instance, index) => parseInstanceSource(instance, `${path}[${index}]`, issues) ?? [],
   )
 
-  return instances.length ? instances : fallbackInstances()
+  // The instance select keys its options by value, so repeated values
+  // (stored/imported duplicates) must not survive parsing; first wins.
+  const seen = new Set<string>()
+  const deduped = instances.filter((instance) => {
+    if (seen.has(instance.value)) return false
+    seen.add(instance.value)
+    return true
+  })
+
+  return deduped.length ? deduped : fallbackInstances()
 }
 
 function readKeybind(value: unknown, fallback: Keybind, path: string, issues?: string[]): Keybind {

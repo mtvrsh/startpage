@@ -80,6 +80,21 @@ describe('parseConfig', () => {
     ])
   })
 
+  it('dedupes instances by value, keeping the first label', () => {
+    const parsed = parseConfig({
+      instances: [
+        { value: 'https://dup.example', label: 'first' },
+        { value: 'https://other.example', label: 'other' },
+        { value: 'https://dup.example', label: 'second' },
+      ],
+    })
+
+    expect(parsed.instances).toEqual([
+      { value: 'https://dup.example', label: 'first' },
+      { value: 'https://other.example', label: 'other' },
+    ])
+  })
+
   it('falls back to default instances when none are valid', () => {
     expect(parseConfig({ instances: 'junk' }).instances).toEqual(defaults.instances)
     expect(parseConfig({ instances: [] }).instances).toEqual(defaults.instances)
