@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { tick } from 'svelte'
-import { compile } from 'sass-embedded'
+import { compile } from 'sass'
 import App from '../src/App.svelte'
 import { app } from '../src/lib/state/app.svelte'
 import { mountFixture } from './helpers/component-fixture'

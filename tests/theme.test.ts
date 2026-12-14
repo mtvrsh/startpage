@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { compile, compileString } from 'sass-embedded'
+import { compile, compileString } from 'sass'
 import { MODES, PALETTES, applyTheme, isMode, isPalette } from '../src/lib/theme'
 
 const tokens = [
