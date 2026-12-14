@@ -2,13 +2,13 @@
   import appConfig from '../config'
   import strings from '../share/strings'
   import { Config, parseConfig, config, defaults } from '../share/config'
-  import { BACKEND_TYPES, isInstanceType, type InstanceType } from '../lib/api/backend'
+  import { BACKEND_TYPES, type InstanceType } from '../lib/api/backend'
   import Bookmarks, { parseBookmarks } from '../share/bookmarks'
   import { Channels } from '../share/channels'
   import { Feeds } from '../share/feeds'
   import { isRecord } from '../util/validate'
   import { buildConfigFile } from '../share/config-file'
-  import { MODES, PALETTES, isMode, isPalette, type Mode, type Palette } from '../lib/theme'
+  import { MODES, PALETTES, type Mode, type Palette } from '../lib/theme'
   import InputNumber from './InputNumber.svelte'
   import InputSelect from './InputSelect.svelte'
   import Text from './inputs/Text.svelte'
@@ -21,17 +21,9 @@
     startpage: strings.startpageBackend,
   }
 
-  const useBackend = (instanceType: InstanceType) => {
-    backendUse = { value: instanceType, label: backendLabel[instanceType] }
-  }
-
-  const initialBackend: InstanceType = isInstanceType($config.instanceType)
-    ? $config.instanceType
-    : defaults.instanceType
-  let backendUse = $state({
-    value: initialBackend,
-    label: backendLabel[initialBackend],
-  })
+  // The backend/palette/mode selects bind straight to the config store
+  // (function bindings below), so there is no local mirror to drift or
+  // resync when a config import changes these fields.
 
   const paletteLabel: Record<Palette, string> = {
     gruvbox: strings.themeGruvbox,
@@ -44,14 +36,6 @@
     light: strings.themeLight,
     dark: strings.themeDark,
   }
-
-  const initialPalette = isPalette($config.themePalette)
-    ? $config.themePalette
-    : defaults.themePalette
-  let paletteUse = $state({ value: initialPalette, label: paletteLabel[initialPalette] })
-
-  const initialMode = isMode($config.themeMode) ? $config.themeMode : defaults.themeMode
-  let modeUse = $state({ value: initialMode, label: modeLabel[initialMode] })
 
   let importInput: HTMLInputElement
 
@@ -103,15 +87,7 @@
           return
         }
 
-        if (nextConfig) {
-          config.set(nextConfig)
-          useBackend(nextConfig.instanceType)
-          paletteUse = {
-            value: nextConfig.themePalette,
-            label: paletteLabel[nextConfig.themePalette],
-          }
-          modeUse = { value: nextConfig.themeMode, label: modeLabel[nextConfig.themeMode] }
-        }
+        if (nextConfig) config.set(nextConfig)
         if (nextBookmarks) Bookmarks.restore(nextBookmarks)
         if (nextChannels) {
           Channels.restore(nextChannels)
@@ -150,9 +126,14 @@
         <InputSelect
           id="settings-instance-type"
           label={strings.backendType}
-          bind:selected={backendUse}
+          bind:selected={
+            () => ({
+              value: $config.instanceType,
+              label: backendLabel[$config.instanceType],
+            }),
+            (v) => Config.update('instanceType', v.value)
+          }
           options={BACKEND_TYPES.map((t) => ({ value: t, label: backendLabel[t] }))}
-          onchange={() => Config.update('instanceType', backendUse.value)}
         />
       </li>
 
@@ -320,9 +301,14 @@
         <InputSelect
           id="settings-theme-palette"
           label={strings.themePalette}
-          bind:selected={paletteUse}
+          bind:selected={
+            () => ({
+              value: $config.themePalette,
+              label: paletteLabel[$config.themePalette],
+            }),
+            (v) => Config.update('themePalette', v.value)
+          }
           options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
-          onchange={() => Config.update('themePalette', paletteUse.value)}
         />
       </li>
 
@@ -330,9 +316,11 @@
         <InputSelect
           id="settings-theme-mode"
           label={strings.themeMode}
-          bind:selected={modeUse}
+          bind:selected={
+            () => ({ value: $config.themeMode, label: modeLabel[$config.themeMode] }),
+            (v) => Config.update('themeMode', v.value)
+          }
           options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
-          onchange={() => Config.update('themeMode', modeUse.value)}
         />
       </li>
     </ul>

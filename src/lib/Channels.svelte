@@ -57,7 +57,10 @@
 
   {#if feed.length}
     <ul class="feed">
-      {#each feed as video (video.url)}
+      <!-- Composite key: the same video can arrive via two subscriptions
+           (e.g. a channel and a playlist containing it), so url alone
+           would duplicate. -->
+      {#each feed as video (video.channelUrl + '\u0000' + video.url)}
         {@const name = video.channelDisplayName || video.channelName}
         {@const protocol =
           $config.feedProtocolEnabledForVideos && isSafeProtocolName($config.feedProtocolName)

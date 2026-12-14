@@ -107,6 +107,8 @@
   {#if items.length}
     {#if visibleEntries.length}
       <ul class="feeds__entries">
+        <!-- Key uniqueness relies on visibleEntries' dedupe above
+             (by url, else feedUrl+title) running before this composite. -->
         {#each visibleEntries as entry (entry.feedUrl + '\u0000' + (entry.url || entry.title))}
           <li class="feeds__entry">
             {#if entry.url}
