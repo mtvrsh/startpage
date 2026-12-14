@@ -21,16 +21,11 @@
 
   // A number input writes `null` while its field is being cleared, which would
   // put an invalid value into the config store (and blank both feeds). Keep the
-  // field's text locally and only ever write valid numbers to the store.
-  let text = $state(value == null ? '' : String(value))
-  let lastValue = value
+  // field's text locally and only ever write valid numbers to the store. The
+  // writable derived syncs external `value` changes; commit paths normalize
+  // `text` explicitly too, since an unchanged `value` would not retrigger it.
+  let text = $derived(value == null ? '' : String(value))
   let input = $state<HTMLInputElement>()
-
-  $effect(() => {
-    if (value === lastValue) return
-    lastValue = value
-    text = value == null ? '' : String(value)
-  })
 
   let clamp = (number: number) => {
     if (typeof min === 'number' && number < min) return min

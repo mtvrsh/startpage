@@ -99,4 +99,21 @@ describe('InputNumber', () => {
     expect(boundValue()).toBe('2')
     expect(input().value).toBe('2')
   })
+
+  test('normalizes a fraction that rounds to the committed value on blur', async () => {
+    render()
+    await tick()
+
+    type('5.4')
+    await tick()
+
+    expect(boundValue()).toBe('5')
+    expect(input().value).toBe('5.4')
+
+    blur()
+    await tick()
+
+    expect(boundValue()).toBe('5')
+    expect(input().value).toBe('5')
+  })
 })
