@@ -1,7 +1,7 @@
 <script lang="ts">
   import appConfig from '../config'
   import strings from '../share/strings'
-  import { parseConfig, config, defaults } from '../share/config'
+  import { Config, parseConfig, config, defaults } from '../share/config'
   import { BACKEND_TYPES, isInstanceType, type InstanceType } from '../lib/api/backend'
   import Bookmarks, { parseBookmarks } from '../share/bookmarks'
   import { Channels } from '../share/channels'
@@ -152,7 +152,7 @@
           label={strings.backendType}
           bind:use={backendUse}
           options={BACKEND_TYPES.map((t) => ({ value: t, label: backendLabel[t] }))}
-          onchange={() => ($config.instanceType = backendUse.value)}
+          onchange={() => Config.update('instanceType', backendUse.value)}
         />
       </li>
 
@@ -162,7 +162,7 @@
           <Text
             id="settings-backend-url"
             class="general__url-input"
-            bind:value={$config.backendUrl}
+            bind:value={() => $config.backendUrl, (v) => Config.update('backendUrl', v)}
           />
         </li>
       {:else}
@@ -170,7 +170,7 @@
           <InputSelect
             id="settings-instance"
             label={strings.instance}
-            bind:use={$config.instance}
+            bind:use={() => $config.instance, (v) => Config.update('instance', v)}
             options={$config.instances}
           />
         </li>
@@ -185,21 +185,31 @@
       <li>
         <label class="general__group-list-item">
           {strings.feedThumbnailThemed}
-          <ToggleSwitch bind:checked={$config.feedThumbnailThemed} />
+          <ToggleSwitch
+            bind:checked={
+              () => $config.feedThumbnailThemed, (v) => Config.update('feedThumbnailThemed', v)
+            }
+          />
         </label>
       </li>
 
       <li>
         <label class="general__group-list-item">
           {strings.directThumbnails}
-          <ToggleSwitch bind:checked={$config.useDirectThumbnails} />
+          <ToggleSwitch
+            bind:checked={
+              () => $config.useDirectThumbnails, (v) => Config.update('useDirectThumbnails', v)
+            }
+          />
         </label>
       </li>
 
       <li>
         <label class="general__group-list-item">
           {strings.feedFetchAll}
-          <ToggleSwitch bind:checked={$config.feedFetchAll} />
+          <ToggleSwitch
+            bind:checked={() => $config.feedFetchAll, (v) => Config.update('feedFetchAll', v)}
+          />
         </label>
       </li>
 
@@ -209,7 +219,9 @@
           label={strings.feedCache}
           min={0}
           fallback={defaults.cacheLifetimeInMinutes}
-          bind:value={$config.cacheLifetimeInMinutes}
+          bind:value={
+            () => $config.cacheLifetimeInMinutes, (v) => Config.update('cacheLifetimeInMinutes', v)
+          }
         />
       </li>
 
@@ -219,7 +231,7 @@
           label={strings.feedLimit}
           min={1}
           fallback={defaults.feedLimit}
-          bind:value={$config.feedLimit}
+          bind:value={() => $config.feedLimit, (v) => Config.update('feedLimit', v)}
         />
       </li>
 
@@ -228,7 +240,12 @@
       <li>
         <label class="general__group-list-item">
           {strings.openVideosInApp}
-          <ToggleSwitch bind:checked={$config.feedProtocolEnabledForVideos} />
+          <ToggleSwitch
+            bind:checked={
+              () => $config.feedProtocolEnabledForVideos,
+              (v) => Config.update('feedProtocolEnabledForVideos', v)
+            }
+          />
         </label>
       </li>
 
@@ -238,7 +255,10 @@
         >
           {strings.useInTitles}
           <ToggleSwitch
-            bind:checked={$config.feedProtocolEnabledForVideosInTitles}
+            bind:checked={
+              () => $config.feedProtocolEnabledForVideosInTitles,
+              (v) => Config.update('feedProtocolEnabledForVideosInTitles', v)
+            }
             disabled={!$config.feedProtocolEnabledForVideos}
           />
         </label>
@@ -250,7 +270,7 @@
         >
           {strings.customProtocolName}
           <Text
-            bind:value={$config.feedProtocolName}
+            bind:value={() => $config.feedProtocolName, (v) => Config.update('feedProtocolName', v)}
             disabled={!$config.feedProtocolEnabledForVideos}
           />
         </label>
@@ -265,7 +285,9 @@
       <li>
         <label class="general__group-list-item">
           {strings.feedShowSummary}
-          <ToggleSwitch bind:checked={$config.feedShowSummary} />
+          <ToggleSwitch
+            bind:checked={() => $config.feedShowSummary, (v) => Config.update('feedShowSummary', v)}
+          />
         </label>
       </li>
 
@@ -275,7 +297,7 @@
           label={strings.readerLimit}
           min={1}
           fallback={defaults.readerLimit}
-          bind:value={$config.readerLimit}
+          bind:value={() => $config.readerLimit, (v) => Config.update('readerLimit', v)}
         />
       </li>
 
@@ -284,7 +306,7 @@
         <Text
           id="settings-feed-proxy-url"
           class="general__url-input"
-          bind:value={$config.feedProxyUrl}
+          bind:value={() => $config.feedProxyUrl, (v) => Config.update('feedProxyUrl', v)}
         />
       </li>
     </ul>
@@ -300,7 +322,7 @@
           label={strings.themePalette}
           bind:use={paletteUse}
           options={PALETTES.map((palette) => ({ value: palette, label: paletteLabel[palette] }))}
-          onchange={() => ($config.themePalette = paletteUse.value)}
+          onchange={() => Config.update('themePalette', paletteUse.value)}
         />
       </li>
 
@@ -310,7 +332,7 @@
           label={strings.themeMode}
           bind:use={modeUse}
           options={MODES.map((mode) => ({ value: mode, label: modeLabel[mode] }))}
-          onchange={() => ($config.themeMode = modeUse.value)}
+          onchange={() => Config.update('themeMode', modeUse.value)}
         />
       </li>
     </ul>

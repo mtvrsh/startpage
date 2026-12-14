@@ -1,9 +1,26 @@
-import { describe, it, expect } from 'vitest'
-import { defaults, parseConfig } from '../src/share/config'
+import { describe, it, expect, afterEach } from 'vitest'
+import { get } from 'svelte/store'
+import { Config, config, defaults, parseConfig } from '../src/share/config'
 
 describe('Config', () => {
+  afterEach(() => {
+    config.set(structuredClone(defaults))
+  })
+
   it('Hides feed entry summaries by default', () => {
     expect(defaults.feedShowSummary).toBe(false)
+  })
+
+  it('update replaces the config object instead of mutating it', () => {
+    config.set(structuredClone(defaults))
+    const before = get(config)
+
+    Config.update('feedLimit', 42)
+
+    const after = get(config)
+    expect(after).not.toBe(before)
+    expect(after.feedLimit).toBe(42)
+    expect(after).toEqual({ ...before, feedLimit: 42 })
   })
 
   it('defaults to Gruvbox following the system scheme', () => {

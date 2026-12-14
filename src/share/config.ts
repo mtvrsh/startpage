@@ -16,6 +16,10 @@ export class Config extends LocalStorage {
   static getUsedKeybind(keybind: Keybind) {
     return keybind.user || keybind.default
   }
+
+  static update<K extends keyof AppConfig>(key: K, value: AppConfig[K]) {
+    config.update((current) => ({ ...current, [key]: value }))
+  }
 }
 
 export const defaults = {
