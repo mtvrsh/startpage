@@ -100,6 +100,15 @@ describe('Settings sections', () => {
       titles.indexOf(strings.configManagement),
     )
   })
+
+  test('shows direct thumbnails only for Piped (Startpage already serves direct URLs)', async () => {
+    expect(target.textContent).not.toContain(strings.directThumbnails)
+
+    config.set({ ...structuredClone(defaults), instanceType: 'piped' })
+    await tick()
+
+    expect(target.textContent).toContain(strings.directThumbnails)
+  })
 })
 
 describe('Select inputs', () => {

@@ -174,16 +174,18 @@
         </label>
       </li>
 
-      <li>
-        <label class="general__group-list-item">
-          {strings.directThumbnails}
-          <ToggleSwitch
-            bind:checked={
-              () => $config.useDirectThumbnails, (v) => Config.update('useDirectThumbnails', v)
-            }
-          />
-        </label>
-      </li>
+      {#if $config.instanceType === 'piped'}
+        <li>
+          <label class="general__group-list-item">
+            {strings.directThumbnails}
+            <ToggleSwitch
+              bind:checked={
+                () => $config.useDirectThumbnails, (v) => Config.update('useDirectThumbnails', v)
+              }
+            />
+          </label>
+        </li>
+      {/if}
 
       <li>
         <label class="general__group-list-item">
