@@ -54,6 +54,38 @@ function titleHref(settings: { videos: boolean; titles: boolean }) {
   return target.querySelector<HTMLAnchorElement>('.feed__item-name-url')
 }
 
+describe('thumbnail loading', () => {
+  // Explicit eager, not omitted: Firefox defers below-fold auto images
+  // (~500ms batch in HAR) and lazy ones (~1s), so both still spinner.
+  test('loads every thumbnail eagerly', () => {
+    config.set(structuredClone(defaults))
+    Channels.restore([
+      [
+        'UC1234567890abcdefghijkl',
+        {
+          url: 'https://youtube.com/channel/UC1234567890abcdefghijkl',
+          name: 'Channel',
+          displayName: 'Channel',
+          videos: Array.from({ length: 12 }, (_, i) => ({
+            url: `https://youtube.com/watch?v=vid${i}1234567`,
+            title: `Video ${i}`,
+            thumbnail: `https://i.ytimg.com/vi/vid${i}1234567/hqdefault.jpg`,
+            duration: '',
+            uploaded: 100 - i,
+            uploadedDate: 'now',
+          })),
+        },
+      ],
+    ])
+
+    mountColumn()
+
+    const images = [...target.querySelectorAll<HTMLImageElement>('.feed__item img')]
+    expect(images).toHaveLength(12)
+    expect(images.every((img) => img.getAttribute('loading') === 'eager')).toBe(true)
+  })
+})
+
 describe('video link protocol', () => {
   test('uses the custom protocol for titles when both toggles are on', () => {
     expect(titleHref({ videos: true, titles: true })?.getAttribute('href')).toBe(`mpv:${VIDEO_URL}`)

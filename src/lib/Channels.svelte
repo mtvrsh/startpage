@@ -80,7 +80,9 @@
             tabindex="-1"
           >
             <div class="feed__item-thumbnail-img">
-              <Image src={video.thumbnail} alt={strings.thumbnail} loading="lazy" />
+              <!-- Explicit eager, not omitted: Firefox still defers below-fold
+                   auto images (~500ms batch in HAR); lazy defers ~1s. -->
+              <Image src={video.thumbnail} alt={strings.thumbnail} loading="eager" />
             </div>
           </a>
 

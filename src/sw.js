@@ -52,6 +52,14 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
+  // Cross-origin requests (worker API, thumbnails) bypass the SW entirely:
+  // the precache has nothing to serve them, and intercepting them only adds
+  // dispatch latency (notably Firefox's lazy-image + SW queueing). The
+  // browser handles them natively, HTTP cache included.
+  if (new URL(request.url).origin !== self.location.origin) {
+    return
+  }
+
   if (request.mode === 'navigate') {
     e.respondWith(caches.match('index.html').then((cached) => cached || fetch(request)))
     return

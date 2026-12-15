@@ -18,10 +18,30 @@ function getText(obj: any): string {
   return obj.text || obj.runs?.map((run: any) => run.text).join('') || ''
 }
 
-function bestThumbnail(thumbnails?: any[]): string {
+// Slot is ~168 CSS px: largest entry ≤480px, else smallest. Worker arrays
+// descend, so the old last-entry pick was smallest (336 on playlists is DPR 2).
+const FEED_THUMBNAIL_MAX_WIDTH = 480
+
+function bestThumbnail(thumbnails?: any[], maxWidth = Infinity): string {
   if (!thumbnails?.length) return ''
-  const url = thumbnails.at(-1).url
-  if (typeof url !== 'string') return ''
+  const usable = thumbnails.filter((thumb) => typeof thumb?.url === 'string')
+  if (!usable.length) return ''
+
+  let chosen = usable.at(-1)
+  if (Number.isFinite(maxWidth)) {
+    let bestWithin: any
+    let smallest: any
+    for (const thumb of usable) {
+      const width = thumb.width
+      if (!Number.isFinite(width) || width <= 0) continue
+      if (!smallest || width < smallest.width) smallest = thumb
+      if (width <= maxWidth && (!bestWithin || width > bestWithin.width)) bestWithin = thumb
+    }
+    // Widthless fallback only when no sized entry exists.
+    chosen = bestWithin ?? smallest ?? chosen
+  }
+
+  const url = chosen.url
   // YouTube.js returns protocol-relative URLs. On an http:// dev host they
   // resolve to http:// and the image loads are rejected; pin them to https.
   return url.startsWith('//') ? `https:${url}` : url
@@ -109,7 +129,7 @@ export class StartpageBackend implements Backend {
       const duration = this.formatDuration(video.duration, video.is_live)
       const uploaded = this.getUploaded(video)
       const uploadedDate = getText(video.published)
-      const thumbnailUrl = bestThumbnail(video.thumbnails) || ''
+      const thumbnailUrl = bestThumbnail(video.thumbnails, FEED_THUMBNAIL_MAX_WIDTH) || ''
 
       return {
         url: `https://youtube.com/watch?v=${videoId(video)}`,
